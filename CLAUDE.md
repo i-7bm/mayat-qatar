@@ -7,24 +7,25 @@ The owner (H) prefers short replies in Gulf Arabic.
 ## Workflow
 
 - Edit `src/` and `data/`. Never edit `docs/` by hand; it is build output.
-- After any change: `python3 tools/build.py`, then `node tools/test_engine.js` (fails if a port's median error goes above 20 min).
+- After any change: `python3 tools/build.py`, then `node tools/test_engine.js` (fails if a port's median error goes above 20 min) and `node tools/test_prayer.js` (fails if a prayer is exact on under 95 % of days or ever more than 1 min out).
 - Every release: bump `VERSION` in `src/app.js` and `CACHE` in `src/sw.js` (`mayat-qatar-v3` → `v4` …). Otherwise installed copies keep serving the old cached version.
 - Check at 390 px wide, in Arabic and English, in dark and light themes.
 
 ## Layout
 
-- `src/core.js`: tide engine (`tideAt`, `tideExtremes`, `tideRange`), Qatar time helpers, prayer times, moon, Hijri, haml/fasad, bearings, and coordinate parsing and formatting. No DOM, so Node can test it.
+- `src/core.js`: tide engine (`tideAt`, `tideExtremes`, `tideRange`), Qatar time helpers, prayer times (`qatarPrayer`, `prayerTimes`, `QCH`), moon, Hijri, haml/fasad, bearings, and coordinate parsing and formatting. No DOM, so Node can test it.
 - `src/app.js`: UI. Strings live in `STR.ar` and `STR.en`. Holds the tabs (today, tides, weather, prayer, tools), the tide scrubber (`scrubHtml` / `mountScrub`), weather, compass, GPS, converter, marks, trolling calculator and settings. Stations are injected at `/*@STATIONS@*/[]`.
 - `src/template.html`: CSS (themes via CSS variables) and the page shell, with build placeholders.
 - `src/sw.js`: offline cache. Cache-first for the app and fonts; weather always goes to the network.
 - `data/stations.json`: ports with relative harmonic constants (M2 S2 N2 K2 K1 O1 P1 Q1 M4 MS4, amplitude relative to the largest, phase in degrees). `hm: [a, b]` gives metres ≈ a·h + b above chart datum. Abu Samra has no `hm`, so its level shows as a % of the range. `note` is an i18n key for ports marked approximate.
 - `data/qmd_events.json`: QMD published high/low times used for validation (`[station, "H"|"L", epoch ms, group]`).
+- `data/qch_doha_2026.json`: Qatar Calendar House Doha prayer times for Jun–Dec 2026 and Ramadan 1447, used by `test_prayer.js`.
 - `tools/fit/`: offline fitting of constants to QMD event times (Python, numpy, scipy). The 2026 QNA text bulletins swap the high/low labels; see `SWAPPED` in `qmd_events.py`.
 
 ## Facts the app relies on
 
 - Qatar time is UTC+3 with no DST.
-- Prayer times: Fajr 18°, Isha = Maghrib + 90 min, Asr at shadow factor 1.
+- Prayer times follow the Qatar Calendar House (QCH) tables, the source Qatar's prayer apps use: Fajr 18°, Asr at shadow factor 1, Isha = Maghrib + 90 min (Ramadan too), plus QCH's precautions in `QCH` (fitted to its 2026 tables; Maghrib is fitted from the geometric sunset and gets about 1 extra minute in Ramadan). Al Wakrah to Al Khor and the sea off it (`inDohaZone`) use Doha's times, as QCH rules; anywhere else is computed for the point. The Prayer tab uses the phone's position after the user taps «حسب موقعي» (`S.prayGps`), otherwise the chosen port. QCH changed its precautions in late 2025, so refit `QCH` against new tables if `test_prayer.js` starts failing.
 - Haml/fasad by Hijri day: haml is days 12–19 and 27–4; fasad is days 5–11 and 20–26.
 - Hijri dates come from `Intl` islamic-umalqura, with a ±1 day user adjustment.
 - Accuracy against QMD, median minutes: Doha 8, Wakrah 7, Mesaieed 8, Al Khor 17, Ruwais 6, Dukhan 6, Abu Samra 8. Al Khor and Ras Laffan are flagged approximate in the UI.

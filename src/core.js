@@ -84,34 +84,63 @@ function qParts(ms) {
 function qMidnight(ms) { const p = qParts(ms); return Date.UTC(p.y, p.m - 1, p.d) - QA_OFF; }
 function qDayStart(y, m, d) { return Date.UTC(y, m - 1, d) - QA_OFF; }
 
-/* ---- Sun & prayer times (Qatar method: Fajr 18 deg, Isha = Maghrib + 90 min, Asr 1x shadow) ---- */
-function sunDeclEqt(jd) {
-  const D = jd - 2451545.0;
-  const g = (357.529 + 0.98560028 * D) * D2R;
-  const q = 280.459 + 0.98564736 * D;
-  const L = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * D2R;
-  const e = (23.439 - 0.00000036 * D) * D2R;
-  let RA = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / D2R / 15;
-  RA = ((RA % 24) + 24) % 24;
-  const decl = Math.asin(Math.sin(e) * Math.sin(L));
-  let eqt = q / 15 - RA;
-  eqt = ((eqt % 24) + 24 + 12) % 24 - 12;
+/* ---- Sun & prayer times ----
+   Matches the Qatar Calendar House (QCH) tables that Qatar's prayer apps use: Fajr at 18 deg, Asr at one shadow length,
+   Isha = Maghrib + 90 min, plus QCH's small precautions. The offsets below were fitted to QCH's 2026 Doha tables
+   (Jun-Dec 2026 and Ramadan 1447): exact to the minute on 97-99 % of days, otherwise 1 min out. */
+const QCH = { fajr: -1.13, sunrise: -0.08, dhuhr: 0.967, asr: 0.94, maghrib: 5.977, ramadan: 0.66 }; // minutes
+const DOHA_REF = [25.2867, 51.5333];
+// NOAA solar position: declination (rad) and equation of time (min)
+function sunPos(jd) {
+  const T = (jd - 2451545.0) / 36525;
+  const L0 = ((280.46646 + T * (36000.76983 + 0.0003032 * T)) % 360 + 360) % 360;
+  const M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
+  const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+  const C = Math.sin(M * D2R) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M * D2R) * (0.019993 - 0.000101 * T) + Math.sin(3 * M * D2R) * 0.000289;
+  const om = 125.04 - 1934.136 * T;
+  const lam = L0 + C - 0.00569 - 0.00478 * Math.sin(om * D2R);
+  const eps = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(om * D2R);
+  const decl = Math.asin(Math.sin(eps * D2R) * Math.sin(lam * D2R));
+  const y = Math.tan(eps * D2R / 2) ** 2;
+  const eqt = 4 / D2R * (y * Math.sin(2 * L0 * D2R) - 2 * e * Math.sin(M * D2R) + 4 * e * y * Math.sin(M * D2R) * Math.cos(2 * L0 * D2R)
+    - 0.5 * y * y * Math.sin(4 * L0 * D2R) - 1.25 * e * e * Math.sin(2 * M * D2R));
   return { decl, eqt };
 }
-// Returns ms timestamps for the Qatar civil day starting at dayStart (ms)
-function prayerTimes(dayStart, lat, lon) {
-  const tz = 3, latR = lat * D2R;
-  const jdNoon = jdOf(dayStart + 12 * HOUR);
-  const sp = sunDeclEqt(jdNoon);
-  const dec = sp.decl;
-  const dhuhr = 12 + tz - lon / 15 - sp.eqt;
-  const T = ang => Math.acos((-Math.sin(ang * D2R) - Math.sin(latR) * Math.sin(dec)) / (Math.cos(latR) * Math.cos(dec))) / D2R / 15;
-  const asrAlt = Math.atan(1 / (1 + Math.tan(Math.abs(latR - dec))));
-  const tAsr = Math.acos((Math.sin(asrAlt) - Math.sin(latR) * Math.sin(dec)) / (Math.cos(latR) * Math.cos(dec))) / D2R / 15;
-  const at = hrs => dayStart + Math.round(hrs * 60) * 60000;
-  const rise = dhuhr - T(0.833), set = dhuhr + T(0.833);
-  return { fajr: at(dhuhr - T(18)), sunrise: at(rise), dhuhr: at(dhuhr), asr: at(dhuhr + tAsr),
-    maghrib: at(set), isha: at(set + 1.5) };
+// Unrounded solar events for the Qatar civil day starting at dayStart (ms), in hours after local midnight
+function sunEvents(dayStart, lat, lon) {
+  const latR = lat * D2R;
+  const noonAt = h => { const s = sunPos(jdOf(dayStart + h * HOUR)); return { s, noon: 12 + QA_OFF / HOUR - lon / 15 - s.eqt / 60 }; };
+  let tr = 12;
+  for (let i = 0; i < 3; i++) tr = noonAt(tr).noon;
+  const solve = (alt, sign) => {
+    let t = tr + sign * 6;
+    for (let i = 0; i < 5; i++) {
+      const { s, noon } = noonAt(t);
+      const a = typeof alt === 'function' ? alt(s) : alt;
+      const cosH = (Math.sin(a * D2R) - Math.sin(latR) * Math.sin(s.decl)) / (Math.cos(latR) * Math.cos(s.decl));
+      t = noon + sign * Math.acos(Math.max(-1, Math.min(1, cosH))) / D2R / 15;
+    }
+    return t;
+  };
+  const asrAlt = s => Math.atan(1 / (1 + Math.tan(Math.abs(latR - s.decl)))) / D2R;
+  return { fajr: solve(-18, -1), rise: solve(-0.833, -1), transit: tr, asr: solve(asrAlt, 1), set: solve(-0.833, 1), set0: solve(0, 1) };
+}
+// Prayer times (ms) at one point. opt.ramadan adds QCH's extra Ramadan minute to Maghrib.
+// rise/set are the plain astronomical sunrise and sunset, for drawing night on the charts.
+function prayerTimes(dayStart, lat, lon, opt) {
+  const e = sunEvents(dayStart, lat, lon);
+  const at = (h, c) => dayStart + Math.round(h * 60 + c) * 60000;
+  const maghrib = at(e.set0, QCH.maghrib + (opt && opt.ramadan ? QCH.ramadan : 0));
+  return { fajr: at(e.fajr, QCH.fajr), sunrise: at(e.rise, QCH.sunrise), dhuhr: at(e.transit, QCH.dhuhr), asr: at(e.asr, QCH.asr),
+    maghrib, isha: maghrib + 90 * 60000, rise: dayStart + e.rise * HOUR, set: dayStart + e.set * HOUR };
+}
+// QCH: the east coast from Al Wakrah to Al Khor (and the sea off it) keeps Doha's times; anywhere else is computed for the point.
+function inDohaZone(lat, lon) { return lat >= 25.10 && lat <= 25.75 && lon >= 51.30 && lon <= 51.80; }
+function qatarPrayer(dayStart, lat, lon, opt) {
+  const z = inDohaZone(lat, lon);
+  const p = prayerTimes(dayStart, z ? DOHA_REF[0] : lat, z ? DOHA_REF[1] : lon, opt);
+  p.zone = z ? 'doha' : 'local';
+  return p;
 }
 
 /* ---- Moon phase (low-precision Meeus) ---- */
@@ -242,4 +271,4 @@ function fmtCoord(v, isLat, mode) {
   if (mi === 60) { mi = 0; dg += 1; }
   return `${dg}° ${String(mi).padStart(2, '0')}′ ${sec.padStart(4, '0')}″ ${h}`;
 }
-if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, qParts, qMidnight, qDayStart, prayerTimes, moonInfo, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, DAY, HOUR };
+if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, DAY, HOUR };

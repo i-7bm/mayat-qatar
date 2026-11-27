@@ -19,7 +19,7 @@ A phone-first web app (installable PWA) for fishing in Qatar: waqfa countdown, r
 - **Tides** are computed on the device from harmonic constants (`data/stations.json`). The constants were fitted to the Qatar Meteorology Department's published high/low times. Median timing error is 6–8 min at most ports and about 17 min at Al Khor. Ras Laffan was fitted to a global tide model, so it is approximate.
 - **Heights** in metres are approximate (≈), above chart datum.
 - **Weather and sea state:** [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
-- **Prayer times:** Qatar method (Fajr 18°, Isha = Maghrib + 90 min).
+- **Prayer times:** Qatar Calendar House times (Fajr 18°, Isha = Maghrib + 90 min). Doha and the east coast from Al Wakrah to Al Khor show Doha's official times; elsewhere they are computed for your position. They match QCH's 2026 Doha tables to the minute on 96–99 % of days, never more than 1 min out.
 
 Not for navigation.
 

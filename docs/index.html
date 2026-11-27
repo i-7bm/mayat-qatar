@@ -336,34 +336,63 @@ function qParts(ms) {
 function qMidnight(ms) { const p = qParts(ms); return Date.UTC(p.y, p.m - 1, p.d) - QA_OFF; }
 function qDayStart(y, m, d) { return Date.UTC(y, m - 1, d) - QA_OFF; }
 
-/* ---- Sun & prayer times (Qatar method: Fajr 18 deg, Isha = Maghrib + 90 min, Asr 1x shadow) ---- */
-function sunDeclEqt(jd) {
-  const D = jd - 2451545.0;
-  const g = (357.529 + 0.98560028 * D) * D2R;
-  const q = 280.459 + 0.98564736 * D;
-  const L = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * D2R;
-  const e = (23.439 - 0.00000036 * D) * D2R;
-  let RA = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / D2R / 15;
-  RA = ((RA % 24) + 24) % 24;
-  const decl = Math.asin(Math.sin(e) * Math.sin(L));
-  let eqt = q / 15 - RA;
-  eqt = ((eqt % 24) + 24 + 12) % 24 - 12;
+/* ---- Sun & prayer times ----
+   Matches the Qatar Calendar House (QCH) tables that Qatar's prayer apps use: Fajr at 18 deg, Asr at one shadow length,
+   Isha = Maghrib + 90 min, plus QCH's small precautions. The offsets below were fitted to QCH's 2026 Doha tables
+   (Jun-Dec 2026 and Ramadan 1447): exact to the minute on 97-99 % of days, otherwise 1 min out. */
+const QCH = { fajr: -1.13, sunrise: -0.08, dhuhr: 0.967, asr: 0.94, maghrib: 5.977, ramadan: 0.66 }; // minutes
+const DOHA_REF = [25.2867, 51.5333];
+// NOAA solar position: declination (rad) and equation of time (min)
+function sunPos(jd) {
+  const T = (jd - 2451545.0) / 36525;
+  const L0 = ((280.46646 + T * (36000.76983 + 0.0003032 * T)) % 360 + 360) % 360;
+  const M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
+  const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+  const C = Math.sin(M * D2R) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M * D2R) * (0.019993 - 0.000101 * T) + Math.sin(3 * M * D2R) * 0.000289;
+  const om = 125.04 - 1934.136 * T;
+  const lam = L0 + C - 0.00569 - 0.00478 * Math.sin(om * D2R);
+  const eps = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(om * D2R);
+  const decl = Math.asin(Math.sin(eps * D2R) * Math.sin(lam * D2R));
+  const y = Math.tan(eps * D2R / 2) ** 2;
+  const eqt = 4 / D2R * (y * Math.sin(2 * L0 * D2R) - 2 * e * Math.sin(M * D2R) + 4 * e * y * Math.sin(M * D2R) * Math.cos(2 * L0 * D2R)
+    - 0.5 * y * y * Math.sin(4 * L0 * D2R) - 1.25 * e * e * Math.sin(2 * M * D2R));
   return { decl, eqt };
 }
-// Returns ms timestamps for the Qatar civil day starting at dayStart (ms)
-function prayerTimes(dayStart, lat, lon) {
-  const tz = 3, latR = lat * D2R;
-  const jdNoon = jdOf(dayStart + 12 * HOUR);
-  const sp = sunDeclEqt(jdNoon);
-  const dec = sp.decl;
-  const dhuhr = 12 + tz - lon / 15 - sp.eqt;
-  const T = ang => Math.acos((-Math.sin(ang * D2R) - Math.sin(latR) * Math.sin(dec)) / (Math.cos(latR) * Math.cos(dec))) / D2R / 15;
-  const asrAlt = Math.atan(1 / (1 + Math.tan(Math.abs(latR - dec))));
-  const tAsr = Math.acos((Math.sin(asrAlt) - Math.sin(latR) * Math.sin(dec)) / (Math.cos(latR) * Math.cos(dec))) / D2R / 15;
-  const at = hrs => dayStart + Math.round(hrs * 60) * 60000;
-  const rise = dhuhr - T(0.833), set = dhuhr + T(0.833);
-  return { fajr: at(dhuhr - T(18)), sunrise: at(rise), dhuhr: at(dhuhr), asr: at(dhuhr + tAsr),
-    maghrib: at(set), isha: at(set + 1.5) };
+// Unrounded solar events for the Qatar civil day starting at dayStart (ms), in hours after local midnight
+function sunEvents(dayStart, lat, lon) {
+  const latR = lat * D2R;
+  const noonAt = h => { const s = sunPos(jdOf(dayStart + h * HOUR)); return { s, noon: 12 + QA_OFF / HOUR - lon / 15 - s.eqt / 60 }; };
+  let tr = 12;
+  for (let i = 0; i < 3; i++) tr = noonAt(tr).noon;
+  const solve = (alt, sign) => {
+    let t = tr + sign * 6;
+    for (let i = 0; i < 5; i++) {
+      const { s, noon } = noonAt(t);
+      const a = typeof alt === 'function' ? alt(s) : alt;
+      const cosH = (Math.sin(a * D2R) - Math.sin(latR) * Math.sin(s.decl)) / (Math.cos(latR) * Math.cos(s.decl));
+      t = noon + sign * Math.acos(Math.max(-1, Math.min(1, cosH))) / D2R / 15;
+    }
+    return t;
+  };
+  const asrAlt = s => Math.atan(1 / (1 + Math.tan(Math.abs(latR - s.decl)))) / D2R;
+  return { fajr: solve(-18, -1), rise: solve(-0.833, -1), transit: tr, asr: solve(asrAlt, 1), set: solve(-0.833, 1), set0: solve(0, 1) };
+}
+// Prayer times (ms) at one point. opt.ramadan adds QCH's extra Ramadan minute to Maghrib.
+// rise/set are the plain astronomical sunrise and sunset, for drawing night on the charts.
+function prayerTimes(dayStart, lat, lon, opt) {
+  const e = sunEvents(dayStart, lat, lon);
+  const at = (h, c) => dayStart + Math.round(h * 60 + c) * 60000;
+  const maghrib = at(e.set0, QCH.maghrib + (opt && opt.ramadan ? QCH.ramadan : 0));
+  return { fajr: at(e.fajr, QCH.fajr), sunrise: at(e.rise, QCH.sunrise), dhuhr: at(e.transit, QCH.dhuhr), asr: at(e.asr, QCH.asr),
+    maghrib, isha: maghrib + 90 * 60000, rise: dayStart + e.rise * HOUR, set: dayStart + e.set * HOUR };
+}
+// QCH: the east coast from Al Wakrah to Al Khor (and the sea off it) keeps Doha's times; anywhere else is computed for the point.
+function inDohaZone(lat, lon) { return lat >= 25.10 && lat <= 25.75 && lon >= 51.30 && lon <= 51.80; }
+function qatarPrayer(dayStart, lat, lon, opt) {
+  const z = inDohaZone(lat, lon);
+  const p = prayerTimes(dayStart, z ? DOHA_REF[0] : lat, z ? DOHA_REF[1] : lon, opt);
+  p.zone = z ? 'doha' : 'local';
+  return p;
 }
 
 /* ---- Moon phase (low-precision Meeus) ---- */
@@ -494,14 +523,14 @@ function fmtCoord(v, isLat, mode) {
   if (mi === 60) { mi = 0; dg += 1; }
   return `${dg}° ${String(mi).padStart(2, '0')}′ ${sec.padStart(4, '0')}″ ${h}`;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { vfu, tideAt, tideExtremes, tideRange, qParts, qMidnight, qDayStart, prayerTimes, moonInfo, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, DAY, HOUR };
+if (typeof module !== 'undefined' && module.exports) module.exports = { vfu, tideAt, tideExtremes, tideRange, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, DAY, HOUR };
 
 </script>
 <script>
 {
 'use strict';
 const STATIONS = [{"id":"doha","ar":"الدوحة","en":"Doha","lat":25.295,"lon":51.548,"mlat":25.33,"mlon":51.6,"hm":[0.3108,0.9825],"k":{"M2":[0.8102,50.15],"S2":[0.2604,100.12],"K1":[1.0,253.19],"O1":[0.4277,218.01],"M4":[0.1559,352.21],"MS4":[0.1252,49.73],"N2":[0.1552,23.38],"K2":[0.0709,104.16],"P1":[0.331,250.56],"Q1":[0.0828,200.57]}},{"id":"wakrah","ar":"الوكرة","en":"Al Wakrah","lat":25.17,"lon":51.605,"mlat":25.17,"mlon":51.66,"hm":[0.3343,0.8676],"k":{"M2":[0.8158,64.54],"S2":[0.219,101.41],"K1":[1.0,262.77],"O1":[0.4349,221.57],"M4":[0.0778,347.81],"MS4":[0.0249,324.99],"N2":[0.1562,44.78],"K2":[0.0596,104.39],"P1":[0.331,259.68],"Q1":[0.0841,201.14]}},{"id":"mesaieed","ar":"مسيعيد","en":"Mesaieed","lat":24.99,"lon":51.555,"mlat":24.99,"mlon":51.63,"hm":[0.3981,0.8836],"k":{"M2":[0.6258,87.47],"S2":[0.2821,117.62],"K1":[1.0,271.18],"O1":[0.4416,218.1],"M4":[0.0396,55.99],"MS4":[0.0211,103.76],"N2":[0.1198,71.31],"K2":[0.0768,120.06],"P1":[0.331,267.2],"Q1":[0.0854,191.78]}},{"id":"alkhor","ar":"الخور","en":"Al Khor","lat":25.683,"lon":51.51,"mlat":25.7,"mlon":51.58,"hm":[0.3895,0.8505],"note":"khorNote","k":{"M2":[0.6411,38.94],"S2":[0.1028,65.73],"K1":[1.0,263.18],"O1":[0.2446,129.23],"M4":[0.1029,264.71],"MS4":[0.1004,73.0],"N2":[0.1228,24.58],"K2":[0.028,67.89],"P1":[0.331,253.16],"Q1":[0.0473,62.83]}},{"id":"raslaffan","ar":"راس لفان","en":"Ras Laffan","lat":25.9148,"lon":51.5741,"mlat":25.93,"mlon":51.62,"hm":[0.3342,0.9733],"note":"laffanNote","k":{"M2":[1.0,38.64],"S2":[0.2463,75.01],"K1":[0.5527,235.2],"O1":[0.3657,190.65],"M4":[0.1234,277.7],"MS4":[0.0331,330.45],"N2":[0.1915,19.15],"K2":[0.0671,77.95],"P1":[0.1829,231.87],"Q1":[0.0708,168.57]}},{"id":"ruwais","ar":"الرويس","en":"Al Ruwais","lat":26.14,"lon":51.215,"mlat":26.18,"mlon":51.22,"hm":[0.5583,1.1482],"k":{"M2":[1.0,58.35],"S2":[0.3375,114.54],"K1":[0.2308,202.14],"O1":[0.1159,140.07],"M4":[0.0291,353.47],"MS4":[0.0542,64.25],"N2":[0.1915,28.24],"K2":[0.0919,119.09],"P1":[0.0764,197.5],"Q1":[0.0224,109.29]}},{"id":"dukhan","ar":"دخان","en":"Dukhan","lat":25.42,"lon":50.78,"mlat":25.42,"mlon":50.72,"hm":[0.2135,0.6637],"k":{"M2":[1.0,199.46],"S2":[0.23,270.01],"K1":[0.1039,265.96],"O1":[0.0659,198.98],"M4":[0.0102,127.6],"MS4":[0.0089,351.04],"N2":[0.1915,161.65],"K2":[0.0626,275.72],"P1":[0.0344,260.95],"Q1":[0.0128,165.78]}},{"id":"abusamra","ar":"أبو سمرة","en":"Abu Samra","lat":24.745,"lon":50.84,"mlat":24.8,"mlon":50.78,"k":{"M2":[1.0,192.48],"S2":[0.3499,272.05],"K1":[0.1605,325.47],"O1":[0.2661,222.07],"M4":[0.0363,233.73],"MS4":[0.0946,301.6],"N2":[0.1915,149.84],"K2":[0.0953,278.48],"P1":[0.0531,317.74],"Q1":[0.0515,170.8]}}];
-const VERSION = '1.2';
+const VERSION = '1.3';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx2:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -530,8 +559,8 @@ const STR = {
     nextPrayer: 'الصلاة الجاية', inT: 'بعد {t}', qibla: 'القبلة', qiblaDeg: 'اتجاه القبلة {d}° من الشمال الحقيقي',
     compassOn: 'تشغيل البوصلة', compassHint: 'خلّ الجوال مسطح وبعيد عن الحديد والمكينة. لما يصير السهم فوق تكون مواجه القبلة.',
     compassNo: 'البوصلة غير متاحة على هذا الجهاز أو المتصفح.', facing: 'أنت مواجه القبلة',
-    method: 'طريقة قطر: الفجر 18°، العشاء بعد المغرب بـ 90 دقيقة، العصر بظل المثل. الأوقات تقريبية بدقيقة أو دقيقتين.',
-    forLoc: 'حسب موقع {p}',
+    method: 'حسب دار التقويم القطري: الفجر على 18 درجة، العصر بظل المثل، العشاء بعد المغرب بساعة ونص. من الوكرة للخور نفس توقيت الدوحة، وغيرها (دخان، أبو سمرة، الشمال، البحر) محسوب لموقعك.',
+    forLoc: 'حسب {p}', useMyLoc: 'حسب موقعي', locDoha: 'موقعك · توقيت الدوحة والساحل الشرقي', locNear: 'موقعك · قرب {p}',
     pos: 'موقعي', conv: 'المحوّل', marks: 'مواقعي', troll: 'الترولنق',
     locate: 'حدد موقعي', locating: 'جاري تحديد الموقع…', acc: 'الدقة ± {m} م',
     geoErr: 'ما قدرنا نحدد موقعك. فعّل خدمة الموقع للمتصفح وحاول مرة ثانية.', geoNo: 'تحديد الموقع غير متاح هنا.',
@@ -579,8 +608,8 @@ const STR = {
     nextPrayer: 'Next prayer', inT: 'in {t}', qibla: 'Qibla', qiblaDeg: 'Qibla bearing {d}° from true north',
     compassOn: 'Start compass', compassHint: 'Hold the phone flat, away from steel and the engine. When the arrow points up you face the qibla.',
     compassNo: "The compass isn't available on this device or browser.", facing: 'You are facing the qibla',
-    method: 'Qatar method: Fajr 18°, Isha 90 min after Maghrib, Asr at one shadow length. Times are approximate to a minute or two.',
-    forLoc: 'For {p}',
+    method: 'Qatar Calendar House times: Fajr 18°, Asr at one shadow length, Isha 90 min after Maghrib. Al Wakrah to Al Khor use Doha times; elsewhere (Dukhan, Abu Samra, Al Shamal, at sea) times are computed for your position.',
+    forLoc: 'For {p}', useMyLoc: 'Use my position', locDoha: 'your position (Doha and east coast times)', locNear: 'your position, near {p}',
     pos: 'Position', conv: 'Convert', marks: 'Marks', troll: 'Trolling',
     locate: 'Find my position', locating: 'Finding your position…', acc: 'accuracy ± {m} m',
     geoErr: "Couldn't get your position. Turn on location for the browser and try again.", geoNo: "Location isn't available here.",
@@ -619,7 +648,7 @@ const HMONTHS = {
 };
 
 /* ================= settings ================= */
-const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0,
+const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0, prayGps: false,
   troll: { tab: 'spoon', depthUnit: 'm', rods: null } };
 function loadS() {
   let s = null;
@@ -739,8 +768,8 @@ function drawFig(fig) {
   let out = '';
   if (!mini) {
     const pt = prayerTimes(d0, st.lat, st.lon);
-    out += `<rect x="${x(d0)}" y="0" width="${Math.max(0, x(pt.sunrise) - x(d0))}" height="${H - padB + 6}" fill="var(--night)"/>`;
-    out += `<rect x="${x(pt.maghrib)}" y="0" width="${Math.max(0, x(d0 + DAY) - x(pt.maghrib))}" height="${H - padB + 6}" fill="var(--night)"/>`;
+    out += `<rect x="${x(d0)}" y="0" width="${Math.max(0, x(pt.rise) - x(d0))}" height="${H - padB + 6}" fill="var(--night)"/>`;
+    out += `<rect x="${x(pt.set)}" y="0" width="${Math.max(0, x(d0 + DAY) - x(pt.set))}" height="${H - padB + 6}" fill="var(--night)"/>`;
     const step = W < 340 ? 6 : 3;
     for (let h = 0; h <= 24; h += step) {
       const xx = x(d0 + h * HOUR);
@@ -821,7 +850,7 @@ function mountScrub(root, st, t0, t1, tStart) {
     let o = '';
     for (let d = qMidnight(t0); d < t1 + DAY; d += DAY) {
       const pt = prayerTimes(d, st.lat, st.lon);
-      const a = Math.max(xOf(d), 0), b = xOf(pt.sunrise), c = xOf(pt.maghrib), e = Math.min(xOf(d + DAY), W);
+      const a = Math.max(xOf(d), 0), b = xOf(pt.rise), c = xOf(pt.set), e = Math.min(xOf(d + DAY), W);
       if (b > a) o += `<rect x="${a.toFixed(1)}" y="0" width="${(b - a).toFixed(1)}" height="${H}" fill="var(--night)"/>`;
       if (e > c) o += `<rect x="${c.toFixed(1)}" y="0" width="${(e - c).toFixed(1)}" height="${H}" fill="var(--night)"/>`;
     }
@@ -984,7 +1013,7 @@ function vToday() {
     <section class="card">
       <h2>${esc(t('moon'))}</h2>
       <div class="row" style="justify-content:flex-start;gap:10px;color:var(--ink)">${moonSvg(mo.illum, mo.waxing, 46)}<div><b>${esc(moonName(mo.elong))}</b><div class="small muted">${esc(t('lit', { p: Math.round(mo.illum * 100) }))}</div></div></div>
-      <p class="small muted" style="margin:8px 0 0">${esc(t('sunrise'))} <span class="ltr">${esc(fmtT(pt.sunrise))}</span> · ${esc(t('sunset'))} <span class="ltr">${esc(fmtT(pt.maghrib))}</span></p>
+      <p class="small muted" style="margin:8px 0 0">${esc(t('sunrise'))} <span class="ltr">${esc(fmtT(pt.sunrise))}</span> · ${esc(t('sunset'))} <span class="ltr">${esc(fmtT(pt.set))}</span></p>
     </section>
   </div>
   <section class="card" id="wx-today" aria-live="polite"><h2>${esc(t('windNow'))}</h2><p class="muted" style="margin:0">${esc(t('wxLoading'))}</p></section>
@@ -1127,10 +1156,20 @@ function vWeather() {
 
 /* ================= Prayer + Qibla ================= */
 let heading = null, compassOn = false;
-function prayerLoc() { return gps ? { lat: gps.lat, lon: gps.lon, name: S.lang === 'ar' ? 'موقعك' : 'your position' } : { lat: station().lat, lon: station().lon, name: sName(station()) }; }
+function prayerLoc() {
+  if (gps) {
+    const near = STATIONS.reduce((a, b) => distanceKm(gps.lat, gps.lon, a.lat, a.lon) < distanceKm(gps.lat, gps.lon, b.lat, b.lon) ? a : b);
+    return { lat: gps.lat, lon: gps.lon, gps: true, name: inDohaZone(gps.lat, gps.lon) ? t('locDoha') : t('locNear', { p: sName(near) }) };
+  }
+  const st = station();
+  return { lat: st.lat, lon: st.lon, gps: false, name: sName(st) };
+}
+// QCH times for one Qatar day; Ramadan follows the app's Hijri date (with the user's ±1 day setting)
+function dayPrayers(d0, L) { return qatarPrayer(d0, L.lat, L.lon, { ramadan: hijriOfMs(d0 + 12 * HOUR).m === 9 }); }
 function vPrayer() {
+  if (S.prayGps && !gps && gpsWatch == null && !gpsErr) afterHooks.push(startGPS); // keep following the phone once allowed
   const now = Date.now(), d0 = qMidnight(now), L = prayerLoc();
-  const pt = prayerTimes(d0, L.lat, L.lon), ptN = prayerTimes(d0 + DAY, L.lat, L.lon);
+  const pt = dayPrayers(d0, L), ptN = dayPrayers(d0 + DAY, L);
   const order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
   let nextK = order.find(k => k !== 'sunrise' && pt[k] > now), nextT = nextK ? pt[nextK] : ptN.fajr;
   if (!nextK) nextK = 'fajr';
@@ -1144,7 +1183,10 @@ function vPrayer() {
   <section class="card">
     <div class="row"><h2 style="margin:0">${esc(dateLbl(now, true))}</h2><span class="small muted">${esc(hijriLbl(hijriOfMs(now)))}</span></div>
     <div class="plist">${order.map(k => `<div class="prow${k === nextK && nextT === pt[k] ? ' next' : ''}"><span>${esc(t('prayers.' + k))}</span><b class="ltr">${esc(fmtT(pt[k]))}</b></div>`).join('')}</div>
-    <p class="small muted" style="margin:6px 0 0">${esc(t('forLoc', { p: L.name }))}. ${esc(t('method'))}</p>
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="small" style="color:var(--ink)">${I.pin} ${esc(t('forLoc', { p: L.name }))}</span>
+      ${L.gps ? '' : `<button type="button" class="btn sm" data-act="pray-gps">${I.pin}${esc(S.prayGps && gpsWant && !gpsErr ? t('locating') : t('useMyLoc'))}</button>`}</div>
+    ${S.prayGps && gpsErr && !gps ? `<p class="note small" style="margin:8px 0 0">${esc(gpsErr === 'no' ? t('geoNo') : t('geoErr'))}</p>` : ''}
+    <p class="small muted" style="margin:8px 0 0">${esc(t('method'))}</p>
   </section>
   <section class="card">
     <h2>${esc(t('qibla'))}</h2>
@@ -1222,11 +1264,12 @@ function startGPS() {
       gpsErr = null;
       if (pendingNearest) { pendingNearest = false; pickNearest(); }
       if (S.tab === 'tools' && (S.tool === 'pos' || S.tool === 'marks')) updateGPSView(first);
+      if (S.tab === 'prayer' && first) render();
     }, err => {
       gpsErr = err && err.code === 1 ? 'denied' : 'err';
       gpsWatch = null;
       if (pendingNearest) { pendingNearest = false; toast(t('geoErr')); }
-      if (S.tab === 'tools') render();
+      if (S.tab === 'tools' || S.tab === 'prayer') render();
     }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
   } catch (e) { gpsErr = 'no'; render(); }
 }
@@ -1554,6 +1597,7 @@ $('view').addEventListener('click', e => {
   if (act === 'wx-retry') { loadWx(station(), true, b.dataset.where); const box = b.dataset.where === 'today' ? $('wx-today') : $('wx-body'); if (box) box.insertAdjacentHTML('beforeend', `<p class="small muted">${esc(t('wxLoading'))}</p>`); }
   else if (act === 'compass') startCompass();
   else if (act === 'gps') { startGPS(); render(); }
+  else if (act === 'pray-gps') { S.prayGps = true; saveS(); gpsErr = null; startGPS(); render(); }
   else if (act === 'gps-retry') { gpsErr = null; gpsWatch = null; startGPS(); render(); }
   else if (act === 'mark-new') { markDraft = { lat: +b.dataset.lat, lon: +b.dataset.lon, kind: 'spot', name: '', note: '' }; S.tool = 'marks'; saveS(); render(); const n = $('mk-name'); if (n) n.focus(); }
   else if (act === 'mark-cancel') { markDraft = null; render(); }
