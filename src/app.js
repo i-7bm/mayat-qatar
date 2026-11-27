@@ -1,0 +1,1112 @@
+{
+'use strict';
+const STATIONS = /*@STATIONS@*/[];
+const VERSION = '1.2';
+const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx2:';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+
+/* ================= strings ================= */
+const STR = {
+  ar: {
+    app: 'مايات قطر', sub: 'المد والجزر والوقفة · بتوقيت قطر',
+    today: 'اليوم', tides: 'المد والجزر', weather: 'الطقس', prayer: 'الصلاة', tools: 'الأدوات',
+    nextWaqfa: 'الوقفة الجاية', hm: 'ساعات : دقائق باقية', waqfaH: 'وقفة المد {t}', waqfaL: 'وقفة الجزر {t}',
+    saji: 'سجي ↑', thabar: 'ثبر ↓', sajiLong: 'الماية سجي (طالع)', thabarLong: 'الماية ثبر (نازل)',
+    prev: 'السابقة {t}', next: 'الجاية {t}', high: 'مد', low: 'جزر', todayTides: 'مايات اليوم',
+    haml: 'حمل', fasad: 'فساد', hamlD: 'تيار قوي', fasadD: 'تيار ضعيف', dayOf: 'اليوم {d} من {n}',
+    hijriLbl: 'الشهر العربي', moon: 'القمر', lit: 'مضاء {p}٪',
+    moonNames: ['محاق', 'هلال متزايد', 'تربيع أول', 'أحدب متزايد', 'بدر', 'أحدب متناقص', 'تربيع ثانٍ', 'هلال متناقص'],
+    sun: 'الشمس', sunrise: 'الشروق', sunset: 'الغروب',
+    wind: 'الرياح', windNow: 'الرياح الحين', gust: 'هبات', temp: 'الحرارة', hum: 'الرطوبة', waves: 'الموج', sst: 'حرارة البحر',
+    period: 'الدورة', from: 'من {d}', updated: 'تحديث {t}', stale: 'محفوظ من {t} · بلا اتصال',
+    wxLoading: 'جاري جلب الطقس…', wxErr: 'تعذّر جلب الطقس. تأكد من الاتصال بالإنترنت.', retry: 'إعادة المحاولة',
+    next48: 'الـ 48 ساعة الجاية', week: 'الأسبوع', windMap: 'خريطة الرياح', wxSrc: 'بيانات الطقس: Open-Meteo.com',
+    dirs: ['الشمال', 'الشمال الشرقي', 'الشرق', 'الجنوب الشرقي', 'الجنوب', 'الجنوب الغربي', 'الغرب', 'الشمال الغربي'],
+    bf: ['خفيف', 'معتدل', 'نشط', 'قوي', 'عاصف'], bft: 'بوفورت {n}',
+    kn: 'عقدة', kmh: 'كم/س', ms: 'م/ث', m: 'م',
+    prayers: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' },
+    nextPrayer: 'الصلاة الجاية', inT: 'بعد {t}', qibla: 'القبلة', qiblaDeg: 'اتجاه القبلة {d}° من الشمال الحقيقي',
+    compassOn: 'تشغيل البوصلة', compassHint: 'خلّ الجوال مسطح وبعيد عن الحديد والمكينة. لما يصير السهم فوق تكون مواجه القبلة.',
+    compassNo: 'البوصلة غير متاحة على هذا الجهاز أو المتصفح.', facing: 'أنت مواجه القبلة',
+    method: 'طريقة قطر: الفجر 18°، العشاء بعد المغرب بـ 90 دقيقة، العصر بظل المثل. الأوقات تقريبية بدقيقة أو دقيقتين.',
+    forLoc: 'حسب موقع {p}',
+    pos: 'موقعي', conv: 'المحوّل', marks: 'مواقعي', troll: 'الترولنق',
+    locate: 'حدد موقعي', locating: 'جاري تحديد الموقع…', acc: 'الدقة ± {m} م',
+    geoErr: 'ما قدرنا نحدد موقعك. فعّل خدمة الموقع للمتصفح وحاول مرة ثانية.', geoNo: 'تحديد الموقع غير متاح هنا.',
+    ddm: 'درجات ودقائق (GPS)', dms: 'درجات ودقائق وثواني', dd: 'درجات عشرية',
+    copy: 'نسخ', copied: 'تم النسخ', save: 'حفظ الموقع', openMap: 'افتح في الخرائط',
+    convHint: 'الصق أو اكتب الإحداثيات بأي صيغة', convBad: 'ما قدرنا نقرأ الإحداثيات. مثال: 25 17.502 N 51 32.070 E',
+    marksEmpty: 'ما عندك مواقع محفوظة. احفظ محدق أو قرقور من «موقعي» أو «المحوّل».',
+    name: 'الاسم', note: 'ملاحظة', kind: 'النوع', kinds: { spot: 'محدق', trap: 'قرقور', other: 'أخرى' },
+    add: 'إضافة', cancel: 'إلغاء', del: 'حذف', delAsk: 'متأكد تحذف «{n}»؟ اضغط حذف مرة ثانية.', copyAll: 'نسخ الكل',
+    away: '{km} كم · اتجاه {b}°', nearest: 'الأقرب', saved: 'تم الحفظ',
+    settings: 'الإعدادات', lang: 'اللغة', theme: 'المظهر', themes: { auto: 'تلقائي', dark: 'ليلي', light: 'نهاري' },
+    text: 'حجم الخط', textN: 'عادي', textB: 'كبير', timeFmt: 'صيغة الوقت', h24: '24 ساعة', h12: '12 ساعة',
+    windU: 'وحدة الرياح', hadj: 'تعديل الشهر العربي', hadjHint: 'إذا كان الشهر عندكم يبدأ قبل أو بعد التقويم بيوم.',
+    close: 'إغلاق', am: 'ص', pm: 'م', approx: 'تقريبي',
+    disclaimer: 'أوقات المد محسوبة على جوالك من نموذج توافقي مُعاير على جداول إدارة الأرصاد الجوية القطرية. الفرق المعتاد أقل من 15 دقيقة، وقد يزيد في أيام الفساد لما تطول الوقفة. الرياح القوية والضغط تقدّم وتأخّر الماية. للاسترشاد فقط وليست للملاحة.',
+    khorNote: 'بيانات الخور الرسمية قليلة، فأوقاتها تقريبية أكثر من باقي المناطق.',
+    laffanNote: 'راس لفان ما لها جدول من الأرصاد، فأوقاتها من نموذج مد عالمي (FES) وتقريبية أكثر من باقي المناطق.',
+    worksOffline: 'المد والصلاة والقمر تشتغل بدون إنترنت. الطقس يحتاج اتصال.',
+    gpsPort: 'الأقرب لي',
+    scrubHint: 'اسحب الرسم يمين ويسار',
+    nowBtn: 'الحين', approxM: '≈ {v} م', levelPct: '{p}٪ من المدى',
+    nextFrom: 'الوقفة الجاية بعد {d}: {k} الساعة {t}', heightsNote: 'الارتفاعات تقريبية، فوق صفر الخريطة.',
+    tr: { live: 'طعم حي', hammour: 'هامور', spoon: 'كنعد', line: 'الخيط', depth: 'العمق', speed: 'سرعة الجدول',
+      rod: 'سنارة {n}', addRod: '+ سنارة', hint: 'اكتب العمق يطلع لك الخيط، أو اكتب الخيط يطلع لك العمق.',
+      foot: 'الأعماق محسوبة بين صفوف الجدول وتصح على سرعة الجدول فقط. اللون = 10 م من الخيط الملوّن. بيانات الجداول: @alrashed_trolling' }
+  },
+  en: {
+    app: 'Qatar Tides', sub: 'Tides, waqfa and haml · Qatar time',
+    today: 'Today', tides: 'Tides', weather: 'Weather', prayer: 'Prayer', tools: 'Tools',
+    nextWaqfa: 'Next waqfa', hm: 'hours : minutes left', waqfaH: 'High-water stand {t}', waqfaL: 'Low-water stand {t}',
+    saji: 'Saji ↑', thabar: 'Thabar ↓', sajiLong: 'Saji: water rising', thabarLong: 'Thabar: water falling',
+    prev: 'Last {t}', next: 'Next {t}', high: 'High', low: 'Low', todayTides: "Today's tides",
+    haml: 'Haml', fasad: 'Fasad', hamlD: 'strong current', fasadD: 'weak current', dayOf: 'day {d} of {n}',
+    hijriLbl: 'Hijri date', moon: 'Moon', lit: '{p}% lit',
+    moonNames: ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'],
+    sun: 'Sun', sunrise: 'Sunrise', sunset: 'Sunset',
+    wind: 'Wind', windNow: 'Wind now', gust: 'gusts', temp: 'Temp', hum: 'Humidity', waves: 'Waves', sst: 'Sea temp',
+    period: 'period', from: 'from {d}', updated: 'Updated {t}', stale: 'Saved {t} · offline',
+    wxLoading: 'Loading weather…', wxErr: "Couldn't load the weather. Check your connection.", retry: 'Try again',
+    next48: 'Next 48 hours', week: 'This week', windMap: 'Wind map', wxSrc: 'Weather data: Open-Meteo.com',
+    dirs: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
+    bf: ['Light', 'Moderate', 'Fresh', 'Strong', 'Gale'], bft: 'Beaufort {n}',
+    kn: 'kn', kmh: 'km/h', ms: 'm/s', m: 'm',
+    prayers: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
+    nextPrayer: 'Next prayer', inT: 'in {t}', qibla: 'Qibla', qiblaDeg: 'Qibla bearing {d}° from true north',
+    compassOn: 'Start compass', compassHint: 'Hold the phone flat, away from steel and the engine. When the arrow points up you face the qibla.',
+    compassNo: "The compass isn't available on this device or browser.", facing: 'You are facing the qibla',
+    method: 'Qatar method: Fajr 18°, Isha 90 min after Maghrib, Asr at one shadow length. Times are approximate to a minute or two.',
+    forLoc: 'For {p}',
+    pos: 'Position', conv: 'Convert', marks: 'Marks', troll: 'Trolling',
+    locate: 'Find my position', locating: 'Finding your position…', acc: 'accuracy ± {m} m',
+    geoErr: "Couldn't get your position. Turn on location for the browser and try again.", geoNo: "Location isn't available here.",
+    ddm: 'Degrees, minutes (GPS)', dms: 'Degrees, minutes, seconds', dd: 'Decimal degrees',
+    copy: 'Copy', copied: 'Copied', save: 'Save mark', openMap: 'Open in Maps',
+    convHint: 'Paste or type coordinates in any format', convBad: "Couldn't read those coordinates. Example: 25 17.502 N 51 32.070 E",
+    marksEmpty: 'No saved marks yet. Save a fishing spot or a trap from Position or Convert.',
+    name: 'Name', note: 'Note', kind: 'Type', kinds: { spot: 'Fishing spot', trap: 'Trap (gargoor)', other: 'Other' },
+    add: 'Add', cancel: 'Cancel', del: 'Delete', delAsk: 'Delete “{n}”? Tap Delete again.', copyAll: 'Copy all',
+    away: '{km} km · bearing {b}°', nearest: 'Nearest', saved: 'Saved',
+    settings: 'Settings', lang: 'Language', theme: 'Theme', themes: { auto: 'Auto', dark: 'Night', light: 'Day' },
+    text: 'Text size', textN: 'Normal', textB: 'Large', timeFmt: 'Time format', h24: '24-hour', h12: '12-hour',
+    windU: 'Wind unit', hadj: 'Hijri date adjustment', hadjHint: 'If the month starts a day earlier or later where you are.',
+    close: 'Close', am: 'am', pm: 'pm', approx: 'approximate',
+    disclaimer: "Tide times are computed on your phone from a harmonic model fitted to Qatar Meteorology Department tables. They usually agree within 15 minutes, less closely on fasad days when the water stands for a long time. Strong wind and pressure move the tide earlier or later. For guidance only, not for navigation.",
+    khorNote: 'Official data for Al Khor is thin, so its times are rougher than the other ports.',
+    laffanNote: 'QMD publishes no table for Ras Laffan, so its times come from a global tide model (FES) and are rougher than the other ports.',
+    worksOffline: 'Tides, prayer times and the moon work offline. Weather needs a connection.',
+    gpsPort: 'Nearest to me',
+    scrubHint: 'Drag the graph left or right',
+    nowBtn: 'Now', approxM: '≈ {v} m', levelPct: '{p}% of range',
+    nextFrom: 'Next waqfa in {d}: {k} at {t}', heightsNote: 'Heights are approximate, above chart datum.',
+    tr: { live: 'Live bait', hammour: 'Hammour', spoon: 'King fish', line: 'Line', depth: 'Depth', speed: 'Chart speed',
+      rod: 'Rod {n}', addRod: '+ Add rod', hint: 'Type the depth to get the line, or type the line to get the depth.',
+      foot: 'Depths are worked out between the chart rows and hold only at the chart speed. 1 color = 10 m of metered line. Chart data: @alrashed_trolling' }
+  }
+};
+const MONTHS = {
+  ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+};
+const WEEKDAYS = { ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
+const HMONTHS = {
+  ar: ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'],
+  en: ['Muharram', 'Safar', "Rabi' I", "Rabi' II", 'Jumada I', 'Jumada II', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu al-Qa'dah", 'Dhu al-Hijjah']
+};
+
+/* ================= settings ================= */
+const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0,
+  troll: { tab: 'spoon', depthUnit: 'm', rods: null } };
+function loadS() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
+  const o = Object.assign({}, DEF, s && typeof s === 'object' ? s : {});
+  if (!['today', 'tides', 'weather', 'prayer', 'tools'].includes(o.tab)) o.tab = 'today';
+  if (!STATIONS.some(x => x.id === o.station)) o.station = 'doha';
+  if (!['ar', 'en'].includes(o.lang)) o.lang = 'ar';
+  if (!['auto', 'dark', 'light'].includes(o.theme)) o.theme = 'auto';
+  if (!['kn', 'kmh', 'ms'].includes(o.wind)) o.wind = 'kn';
+  o.hadj = [-1, 0, 1].includes(o.hadj) ? o.hadj : 0;
+  o.tday = 0;
+  if (!o.troll || typeof o.troll !== 'object') o.troll = Object.assign({}, DEF.troll);
+  return o;
+}
+const S = loadS();
+function saveS() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage blocked */ } }
+let MARKS = [];
+try { const m = JSON.parse(localStorage.getItem(MARKS_KEY) || '[]'); if (Array.isArray(m)) MARKS = m.filter(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lon)); } catch (e) { MARKS = []; }
+function saveMarks() { try { localStorage.setItem(MARKS_KEY, JSON.stringify(MARKS)); } catch (e) { /* storage blocked */ } }
+
+function t(k, v) {
+  const L = STR[S.lang];
+  let s = k.split('.').reduce((o, p) => (o == null ? o : o[p]), L);
+  if (s == null) s = k.split('.').reduce((o, p) => (o == null ? o : o[p]), STR.en);
+  if (typeof s !== 'string') return s;
+  if (v) for (const n in v) s = s.split('{' + n + '}').join(v[n]);
+  return s;
+}
+const station = () => STATIONS.find(x => x.id === S.station) || STATIONS[0];
+const sName = st => S.lang === 'ar' ? st.ar : st.en;
+
+/* ================= formatting ================= */
+function fmtT(ms) {
+  const p = qParts(ms);
+  if (!S.h12) return pad(p.hh) + ':' + pad(p.mi);
+  const h = p.hh % 12 || 12;
+  return h + ':' + pad(p.mi) + ' ' + (p.hh < 12 ? t('am') : t('pm'));
+}
+// time with a small am/pm suffix, for the big figures
+function timeHtml(ms) {
+  const s = fmtT(ms), m = s.match(/^(\S+) (\S+)$/);
+  return m ? `${esc(m[1])}<small style="font-size:.55em;margin-inline-start:3px">${esc(m[2])}</small>` : esc(s);
+}
+function fmtDur(ms) {
+  const mins = Math.max(0, Math.round(ms / 60000));
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return S.lang === 'ar' ? (h ? `${h} س ${m} د` : `${m} د`) : (h ? `${h} h ${m} min` : `${m} min`);
+}
+function dateLbl(ms, long) {
+  const p = qParts(ms);
+  const wd = WEEKDAYS[S.lang][p.wd], mo = MONTHS[S.lang][p.m - 1];
+  return S.lang === 'ar' ? `${long ? wd + ' ' : ''}${p.d} ${mo}` : `${long ? wd + ' ' : ''}${p.d} ${mo}`;
+}
+function hijriOfMs(ms) { const p = qParts(ms); return hijriOf(p.y, p.m, p.d, S.hadj); }
+function hijriLbl(h) { return `${h.d} ${HMONTHS[S.lang][h.m - 1]} ${h.y}`; }
+function dirName(deg) { return t('dirs')[Math.round(((deg % 360) + 360) % 360 / 45) % 8]; }
+function windVal(kn) { const v = S.wind === 'kmh' ? kn * 1.852 : S.wind === 'ms' ? kn * 0.514444 : kn; return Math.round(v); }
+function windUnit() { return t(S.wind); }
+function beaufort(kn) { const lim = [1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64]; let b = 0; while (b < lim.length && kn >= lim[b]) b++; return b; }
+function bfTier(kn) { return kn < 11 ? 0 : kn < 17 ? 1 : kn < 22 ? 2 : kn < 28 ? 3 : 4; }
+const BF_COL = ['var(--b1)', 'var(--b2)', 'var(--b3)', 'var(--b4)', 'var(--b5)'];
+
+/* ================= icons ================= */
+const I = {
+  gear: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  pin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  today: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  tides: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 9c2.5 0 2.5-2.5 5-2.5S9.5 9 12 9s2.5-2.5 5-2.5S19.5 9 22 9"/><path d="M2 15c2.5 0 2.5-2.5 5-2.5S9.5 15 12 15s2.5-2.5 5-2.5 2.5 2.5 5 2.5"/></svg>',
+  weather: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h8"/></svg>',
+  prayer: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
+  tools: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  prev: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  next: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'
+};
+function arrowSvg(deg, size) {
+  // wind "from" deg: arrow points downwind
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="transform:rotate(${(deg + 180) % 360}deg)" aria-hidden="true"><path d="M12 3l5 9h-3.4v9h-3.2v-9H7z" fill="currentColor"/></svg>`;
+}
+function moonSvg(k, waxing, size) {
+  const r = 10, cx = 12, cy = 12, rx = Math.abs(1 - 2 * k) * r;
+  const outer = waxing ? 1 : 0, inner = waxing ? (k < 0.5 ? 0 : 1) : (k < 0.5 ? 1 : 0);
+  const lit = k > 0.985 ? `<circle cx="12" cy="12" r="10" fill="#f3e7b4"/>` : k < 0.015 ? '' :
+    `<path d="M${cx} ${cy - r} A${r} ${r} 0 0 ${outer} ${cx} ${cy + r} A${rx.toFixed(2)} ${r} 0 0 ${inner} ${cx} ${cy - r}Z" fill="#f3e7b4"/>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#22343b" stroke="var(--rule)"/>${lit}</svg>`;
+}
+function moonName(e) {
+  const i = e < 10 || e >= 350 ? 0 : e < 80 ? 1 : e < 100 ? 2 : e < 170 ? 3 : e < 190 ? 4 : e < 260 ? 5 : e < 280 ? 6 : 7;
+  return t('moonNames')[i];
+}
+
+/* ================= tide helpers ================= */
+function dayExtremes(st, d0) { return tideExtremes(st, d0 - 30 * 60000, d0 + DAY + 30 * 60000, 6).filter(e => e.t >= d0 && e.t < d0 + DAY); }
+function waqfaState(st, now) {
+  const fwd = tideExtremes(st, now, now + 16 * HOUR, 6);
+  const back = tideExtremes(st, now - 16 * HOUR, now, 6);
+  const next = fwd.find(e => e.t > now), prev = back.length ? back[back.length - 1] : null;
+  return { next, prev, rising: next ? next.type === 'H' : true };
+}
+
+/* ================= tide chart ================= */
+const figRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => es.forEach(e => drawFig(e.target))) : null;
+function observeFigs() {
+  document.querySelectorAll('.fig[data-st]').forEach(f => { if (figRO) figRO.observe(f); drawFig(f); });
+}
+function drawFig(fig) {
+  const svg = fig.querySelector('svg');
+  if (!svg) return;
+  const W = fig.clientWidth, H = fig.clientHeight;
+  if (!W || !H) return;
+  const st = STATIONS.find(x => x.id === fig.dataset.st);
+  const d0 = +fig.dataset.d0, mini = fig.dataset.mini === '1';
+  const rg = tideRange(st), span = rg.hi - rg.lo;
+  const padT = mini ? 3 : 26, padB = mini ? 3 : 34, padX = mini ? 1 : 6;
+  const x = ms => padX + (ms - d0) / DAY * (W - 2 * padX);
+  const y = v => padT + (1 - (v - rg.lo + span * 0.04) / (span * 1.08)) * (H - padT - padB);
+  let out = '';
+  if (!mini) {
+    const pt = prayerTimes(d0, st.lat, st.lon);
+    out += `<rect x="${x(d0)}" y="0" width="${Math.max(0, x(pt.sunrise) - x(d0))}" height="${H - padB + 6}" fill="var(--night)"/>`;
+    out += `<rect x="${x(pt.maghrib)}" y="0" width="${Math.max(0, x(d0 + DAY) - x(pt.maghrib))}" height="${H - padB + 6}" fill="var(--night)"/>`;
+    const step = W < 340 ? 6 : 3;
+    for (let h = 0; h <= 24; h += step) {
+      const xx = x(d0 + h * HOUR);
+      out += `<line x1="${xx}" x2="${xx}" y1="${padT - 6}" y2="${H - padB + 6}" stroke="var(--rule)" stroke-width="1"/>`;
+      out += `<text x="${Math.min(W - 8, Math.max(8, xx))}" y="${H - 8}" font-size="12" fill="var(--ink-soft)" text-anchor="middle" font-family="var(--font-num)">${pad(h % 24)}</text>`;
+    }
+  }
+  let path = '';
+  const n = mini ? 72 : 144;
+  for (let i = 0; i <= n; i++) {
+    const ms = d0 + i * DAY / n;
+    path += (i ? 'L' : 'M') + x(ms).toFixed(1) + ' ' + y(tideAt(st, ms)).toFixed(1);
+  }
+  const base = H - padB + (mini ? 3 : 6);
+  out += `<path d="${path}L${x(d0 + DAY).toFixed(1)} ${base}L${x(d0).toFixed(1)} ${base}Z" fill="var(--sea-fill)"/>`;
+  out += `<path d="${path}" fill="none" stroke="var(--sea)" stroke-width="${mini ? 2 : 2.6}" stroke-linejoin="round"/>`;
+  const now = Date.now();
+  if (!mini) {
+    for (const e of dayExtremes(st, d0)) {
+      const xx = x(e.t), yy = y(e.h);
+      out += `<circle cx="${xx}" cy="${yy}" r="4.5" fill="var(--bg)" stroke="var(--sea)" stroke-width="2.4"/>`;
+      const lx = Math.min(W - 22, Math.max(22, xx)), ly = e.type === 'H' ? yy - 10 : yy + 20;
+      out += `<text x="${lx}" y="${ly}" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle" font-family="var(--font-num)">${esc(fmtT(e.t).replace(/ (ص|م|am|pm)$/, ''))}</text>`;
+    }
+    if (now >= d0 && now < d0 + DAY) {
+      const xx = x(now), yy = y(tideAt(st, now));
+      out += `<line x1="${xx}" x2="${xx}" y1="${padT - 10}" y2="${H - padB + 6}" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 4"/>`;
+      out += `<circle cx="${xx}" cy="${yy}" r="6" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>`;
+    }
+  } else if (now >= d0 && now < d0 + DAY) {
+    out += `<circle cx="${x(now)}" cy="${y(tideAt(st, now))}" r="3.2" fill="var(--accent)"/>`;
+  }
+  svg.innerHTML = out;
+}
+const fig = (st, d0, mini, label) => `<div class="fig${mini ? ' sm' : ''}" data-st="${st.id}" data-d0="${d0}" data-mini="${mini ? 1 : 0}" dir="ltr"><svg role="img" aria-label="${esc(label || '')}"></svg></div>`;
+
+/* ================= time scrubber ================= */
+// A wide tide curve inside a horizontal scroller; the fixed centre line is the time being read.
+let scrubMem = {}, scrubBusy = 0;
+const scrubFns = new Map();
+const scrubRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => es.forEach(e => { const f = scrubFns.get(e.target); if (f) f(); })) : null;
+function levelTxt(st, v) {
+  if (st.hm) return t('approxM', { v: Math.max(0, st.hm[0] * v + st.hm[1]).toFixed(2) });
+  const r = tideRange(st);
+  return t('levelPct', { p: Math.round((v - r.lo) / (r.hi - r.lo) * 100) });
+}
+function scrubHtml(st, t0, t1, tStart) {
+  afterHooks.push(() => mountScrub($('scrub-' + st.id), st, t0, t1, tStart));
+  return `<div id="scrub-${st.id}">
+    <div class="scrub-read">
+      <div><div class="sr-time" data-s="time"></div><div class="sr-date" data-s="date"></div></div>
+      <div class="sr-lvl"><b data-s="lvl"></b><div><span class="chip2" data-s="dir"></span></div></div>
+      <div class="sr-next" data-s="next"></div>
+    </div>
+    <div class="scrub-wrap" dir="ltr">
+      <div class="scrub" data-s="sc" tabindex="0" role="slider" aria-label="${esc(t('scrubHint'))}"><div class="scrub-track" data-s="tr"><svg aria-hidden="true"></svg></div></div>
+      <div class="scrub-cursor"></div><div class="scrub-dot" data-s="dot"></div>
+    </div>
+    <div class="scrub-foot"><span class="small muted">${esc(t('scrubHint'))}</span><button type="button" class="btn sm" data-s="now">${esc(t('nowBtn'))}</button></div>
+    ${st.hm ? `<p class="small muted" style="margin:6px 0 0">${esc(t('heightsNote'))}</p>` : ''}
+  </div>`;
+}
+function mountScrub(root, st, t0, t1, tStart) {
+  if (!root) return;
+  const q = k => root.querySelector(`[data-s="${k}"]`);
+  const sc = q('sc'), tr = q('tr'), svg = tr.querySelector('svg'), dot = q('dot');
+  const key = S.tab + ':' + t0, mem = scrubMem[key] || (scrubMem[key] = { moved: false, cur: 0 });
+  const ext = tideExtremes(st, t0 - 12 * HOUR, t1 + 12 * HOUR, 6);
+  const rg = tideRange(st), span = rg.hi - rg.lo;
+  const H = 214, AX = 24, padT = 54, padB = AX + 44;      // AX: hour axis band at the bottom
+  let PXD = 600, padL = 0, cur = Math.min(t1, Math.max(t0, mem.moved ? mem.cur : tStart)), raf = 0, user = false, lastW = 0, snap = null;
+  const xOf = ms => padL + (ms - t0) / DAY * PXD;
+  const yOf = v => padT + (1 - (v - rg.lo) / span) * (H - padT - padB);
+  const mtr = v => Math.max(0, st.hm[0] * v + st.hm[1]).toFixed(2);
+  const txt = (x, y, str, o) => `<text x="${x.toFixed(1)}" y="${y}" font-size="${o.fs}" font-weight="${o.fw || 400}" fill="${o.c}" text-anchor="${o.a || 'middle'}" font-family="var(${o.f || '--font-num'})">${esc(str)}</text>`;
+  function draw() {
+    const W = tr.clientWidth, now = Date.now(), xNow = now >= t0 && now <= t1 ? xOf(now) : -1e9;
+    let o = '';
+    for (let d = qMidnight(t0); d < t1 + DAY; d += DAY) {
+      const pt = prayerTimes(d, st.lat, st.lon);
+      const a = Math.max(xOf(d), 0), b = xOf(pt.sunrise), c = xOf(pt.maghrib), e = Math.min(xOf(d + DAY), W);
+      if (b > a) o += `<rect x="${a.toFixed(1)}" y="0" width="${(b - a).toFixed(1)}" height="${H}" fill="var(--night)"/>`;
+      if (e > c) o += `<rect x="${c.toFixed(1)}" y="0" width="${(e - c).toFixed(1)}" height="${H}" fill="var(--night)"/>`;
+    }
+    let path = '';
+    for (let ms = t0, i = 0; ms <= t1; ms += 10 * 60000, i++) path += (i ? 'L' : 'M') + xOf(ms).toFixed(1) + ' ' + yOf(tideAt(st, ms)).toFixed(1);
+    o += `<path d="${path}L${xOf(t1).toFixed(1)} ${H - AX}L${xOf(t0).toFixed(1)} ${H - AX}Z" fill="var(--sea-fill)"/>`;
+    o += `<path d="${path}" fill="none" stroke="var(--sea)" stroke-width="2.6" stroke-linejoin="round"/>`;
+    o += `<line x1="0" x2="${W}" y1="${H - AX}" y2="${H - AX}" stroke="var(--rule)" stroke-width="1"/>`;
+    for (let d = qMidnight(t0); d < t1 + DAY; d += DAY) {
+      const xm = xOf(d);
+      if (d > t0) o += `<line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="0" y2="${H}" stroke="var(--rule)" stroke-width="1.5"/>`;
+      if (d + DAY > t0 && d < t1) o += txt(xm + 8, 17, dateLbl(Math.max(d, t0) + 3 * HOUR, true), { fs: 12.5, fw: 600, c: 'var(--ink-soft)', a: 'start', f: '--font-ui' });
+      for (let h = 3; h < 24; h += 3) {
+        const xx = xOf(d + h * HOUR);
+        if (xx < 0 || xx > W || Math.abs(xx - xNow) < 30) continue;
+        o += `<line x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${H - AX}" y2="${H - AX + 4}" stroke="var(--ink-soft)" stroke-width="1"/>`;
+        o += txt(xx, H - 7, S.h12 ? String(h % 12 || 12) : pad(h), { fs: 11.5, c: 'var(--ink-soft)' });
+      }
+    }
+    // high/low labels: time, then approx metres; skip a label that would crowd the previous one on the same side
+    const last = { H: -1e9, L: -1e9 };
+    for (const e of ext) {
+      if (e.t < t0 || e.t > t1) continue;
+      const xx = xOf(e.t), yy = yOf(e.h), up = e.type === 'H';
+      o += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="4" fill="var(--bg)" stroke="var(--sea)" stroke-width="2.2"/>`;
+      if (xx - last[e.type] < 62) continue;
+      last[e.type] = xx;
+      const y1 = up ? yy - 24 : yy + 21, y2 = up ? yy - 11 : yy + 34;
+      o += txt(xx, y1.toFixed(1), fmtT(e.t), { fs: 13.5, fw: 700, c: 'var(--ink)' });
+      if (st.hm) o += txt(xx, y2.toFixed(1), mtr(e.h), { fs: 11, c: 'var(--ink-soft)' });
+    }
+    if (xNow > -1e8) {
+      o += `<line x1="${xNow.toFixed(1)}" x2="${xNow.toFixed(1)}" y1="24" y2="${H - AX}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 4" opacity=".65"/>`;
+      o += txt(xNow, H - 7, t('nowBtn'), { fs: 11, fw: 700, c: 'var(--ink)', f: '--font-ui' });
+    }
+    svg.innerHTML = o;
+  }
+  function layout() {
+    const vw = sc.clientWidth;
+    if (!vw) return;
+    PXD = Math.round(Math.max(420, vw * 1.45));
+    padL = vw / 2;
+    tr.style.width = ((t1 - t0) / DAY * PXD + vw) + 'px';
+    draw();
+    goTo(cur, false);
+  }
+  function goTo(ms, smooth) {
+    const left = (ms - t0) / DAY * PXD;
+    if (smooth) sc.scrollTo({ left, behavior: 'smooth' }); else sc.scrollLeft = left;
+    snap = { sl: Math.round(Math.min(left, sc.scrollWidth - sc.clientWidth)), ms };
+    if (!smooth) update();
+  }
+  function update() {
+    cur = snap && Math.abs(sc.scrollLeft - snap.sl) <= 1 ? snap.ms : Math.min(t1, Math.max(t0, t0 + sc.scrollLeft / PXD * DAY));
+    if (user) { mem.cur = cur; mem.moved = true; scrubBusy = Date.now(); }
+    const v = tideAt(st, cur), up = tideAt(st, cur + 5 * 60000) > v;
+    const s12 = fmtT(cur).match(/^(\S+) (\S+)$/);
+    q('time').innerHTML = s12 ? `<span class="ltr">${esc(s12[1])}</span><small>${esc(s12[2])}</small>` : `<span class="ltr">${esc(fmtT(cur))}</span>`;
+    const hj = hijriOfMs(cur);
+    q('date').textContent = dateLbl(cur, true) + ' · ' + hj.d + ' ' + HMONTHS[S.lang][hj.m - 1];
+    const lv = q('lvl'); lv.textContent = levelTxt(st, v); lv.className = st.hm ? '' : 'pct';
+    const d = q('dir'); d.className = 'chip2 ' + (up ? 'up' : 'down'); d.textContent = t(up ? 'saji' : 'thabar');
+    const nx = ext.find(e => e.t > cur);
+    q('next').textContent = nx ? t('nextFrom', { d: fmtDur(nx.t - cur), k: t(nx.type === 'H' ? 'high' : 'low'), t: fmtT(nx.t) }) : '';
+    dot.style.top = yOf(v).toFixed(1) + 'px';
+    sc.setAttribute('aria-valuemin', 0); sc.setAttribute('aria-valuemax', Math.round((t1 - t0) / 60000));
+    sc.setAttribute('aria-valuenow', Math.round((cur - t0) / 60000));
+    sc.setAttribute('aria-valuetext', `${dateLbl(cur, true)} ${fmtT(cur)}, ${levelTxt(st, v)}, ${t(up ? 'saji' : 'thabar')}`);
+  }
+  ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => sc.addEventListener(ev, () => { user = true; snap = null; }, { passive: true }));
+  sc.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); }, { passive: true });
+  sc.addEventListener('keydown', e => {
+    const step = (e.shiftKey ? HOUR : 10 * 60000) / DAY * PXD;
+    if (e.key === 'ArrowRight') { sc.scrollLeft += step; e.preventDefault(); }
+    else if (e.key === 'ArrowLeft') { sc.scrollLeft -= step; e.preventDefault(); }
+  });
+  // mouse drag on desktop; touch scrolling is native
+  let drag = null;
+  sc.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) { drag = { x: e.clientX, s: sc.scrollLeft }; sc.setPointerCapture(e.pointerId); sc.style.cursor = 'grabbing'; } });
+  sc.addEventListener('pointermove', e => { if (drag) sc.scrollLeft = drag.s - (e.clientX - drag.x); });
+  const endDrag = () => { drag = null; sc.style.cursor = ''; };
+  sc.addEventListener('pointerup', endDrag); sc.addEventListener('pointercancel', endDrag);
+  q('now').addEventListener('click', () => {
+    const now = Date.now();
+    mem.moved = false; user = false;
+    if (now < t0 || now > t1) { S.tday = 0; scrubMem = {}; render(); return; }
+    goTo(now, true);
+  });
+  const onSize = () => { if (sc.clientWidth !== lastW) { lastW = sc.clientWidth; layout(); } };
+  onSize();
+  if (scrubRO) { scrubFns.set(sc, onSize); scrubRO.observe(sc); }
+}
+
+/* ================= shell ================= */
+const TABS = ['today', 'tides', 'weather', 'prayer', 'tools'];
+function applyChrome() {
+  const root = document.documentElement;
+  root.lang = S.lang; root.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+  if (S.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', S.theme);
+  root.classList.toggle('big', !!S.big);
+  document.title = t('app');
+  $('app-title').textContent = t('app');
+  $('app-sub').textContent = t('sub');
+  $('settings-btn').innerHTML = I.gear;
+  $('settings-btn').setAttribute('aria-label', t('settings'));
+  $('nav').innerHTML = TABS.map(k => `<button type="button" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}>${I[k]}<span>${esc(t(k))}</span></button>`).join('');
+  renderPorts();
+}
+function renderPorts() {
+  const show = S.tab !== 'tools';
+  $('ports').hidden = !show;
+  $('ports').setAttribute('aria-label', S.lang === 'ar' ? 'المنطقة' : 'Port');
+  $('ports').innerHTML = `<button type="button" class="port gps" data-port="gps">${I.pin}${esc(t('gpsPort'))}</button>` +
+    STATIONS.map(st => `<button type="button" class="port" data-port="${st.id}" aria-pressed="${st.id === S.station}">${esc(sName(st))}</button>`).join('');
+  const on = $('ports').querySelector('[aria-pressed="true"]');
+  if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function render() {
+  const fn = { today: vToday, tides: vTides, weather: vWeather, prayer: vPrayer, tools: vTools }[S.tab];
+  if (figRO) figRO.disconnect();
+  if (scrubRO) { scrubRO.disconnect(); scrubFns.clear(); }
+  $('view').innerHTML = fn();
+  observeFigs();
+  afterRender();
+}
+let afterHooks = [];
+function afterRender() { const h = afterHooks; afterHooks = []; h.forEach(f => f()); }
+
+/* ================= Today ================= */
+function vToday() {
+  const st = station(), now = Date.now(), d0 = qMidnight(now);
+  const w = waqfaState(st, now);
+  const ev = dayExtremes(st, d0);
+  const hij = hijriOfMs(now), hf = hamlFasad(hij.d), mo = moonInfo(now), pt = prayerTimes(d0, st.lat, st.lon);
+  const frac = w.prev && w.next ? (now - w.prev.t) / (w.next.t - w.prev.t) : 0;
+  const left = w.next ? w.next.t - now : 0, lh = Math.floor(left / HOUR), lm = Math.floor((left % HOUR) / 60000);
+  afterHooks.push(() => loadWx(st, false, 'today'));
+  return `
+  <section class="card hero" aria-labelledby="wq">
+    <div class="row"><span class="label" id="wq">${esc(t('nextWaqfa'))} · ${esc(sName(st))}</span><span class="state">${esc(t(w.rising ? 'saji' : 'thabar'))}</span></div>
+    <div class="count" data-live="count"><span class="ltr">${lh}:${pad(lm)}</span><small>${esc(t('hm'))}</small></div>
+    <div class="what">${w.next ? esc(t(w.next.type === 'H' ? 'waqfaH' : 'waqfaL', { t: fmtT(w.next.t) })) : ''}</div>
+    <div class="bar" aria-hidden="true"><i data-live="bar" style="width:${(Math.min(1, Math.max(0, frac)) * 100).toFixed(1)}%"></i></div>
+    <div class="ends"><span>${w.prev ? esc(t('prev', { t: fmtT(w.prev.t) })) : ''}</span><span>${esc(t(w.rising ? 'sajiLong' : 'thabarLong'))}</span></div>
+  </section>
+  <section class="card" aria-labelledby="tt">
+    <div class="row" style="margin-bottom:8px"><h2 id="tt" style="margin:0">${esc(t('todayTides'))}</h2><span class="muted small">${esc(sName(st))}</span></div>
+    ${scrubHtml(st, d0 - DAY, d0 + 8 * DAY, now)}
+    <div class="events">${ev.map(e => `<div class="ev ${e.type}"><div class="t">${timeHtml(e.t)}</div><div class="k">${esc(t(e.type === 'H' ? 'high' : 'low'))}</div></div>`).join('')}</div>
+    ${st.note ? `<p class="note small" style="margin:10px 0 0">${esc(t(st.note))}</p>` : ''}
+  </section>
+  <div class="grid2">
+    <section class="card" style="color:var(--${hf.kind})">
+      <h2>${esc(t('hijriLbl'))}</h2>
+      <span class="tag ${hf.kind}">${esc(t(hf.kind))} · ${esc(t(hf.kind + 'D'))}</span>
+      <div class="dots" aria-label="${esc(t('dayOf', { d: hf.day, n: hf.len }))}">${Array.from({ length: hf.len }, (_, i) => `<i class="${i < hf.day ? 'on' : ''}"></i>`).join('')}</div>
+      <p class="small" style="margin:6px 0 0;color:var(--ink)">${esc(t('dayOf', { d: hf.day, n: hf.len }))}</p>
+      <p class="small muted" style="margin:2px 0 0">${esc(hijriLbl(hij))}</p>
+    </section>
+    <section class="card">
+      <h2>${esc(t('moon'))}</h2>
+      <div class="row" style="justify-content:flex-start;gap:10px;color:var(--ink)">${moonSvg(mo.illum, mo.waxing, 46)}<div><b>${esc(moonName(mo.elong))}</b><div class="small muted">${esc(t('lit', { p: Math.round(mo.illum * 100) }))}</div></div></div>
+      <p class="small muted" style="margin:8px 0 0">${esc(t('sunrise'))} <span class="ltr">${esc(fmtT(pt.sunrise))}</span> · ${esc(t('sunset'))} <span class="ltr">${esc(fmtT(pt.maghrib))}</span></p>
+    </section>
+  </div>
+  <section class="card" id="wx-today" aria-live="polite"><h2>${esc(t('windNow'))}</h2><p class="muted" style="margin:0">${esc(t('wxLoading'))}</p></section>
+  <p class="foot">${esc(t('disclaimer'))} ${esc(t('worksOffline'))}</p>`;
+}
+
+/* ================= Tides ================= */
+function vTides() {
+  const st = station(), today0 = qMidnight(Date.now());
+  const d0 = today0 + S.tday * DAY;
+  const ev = dayExtremes(st, d0), hij = hijriOfMs(d0 + 12 * HOUR), hf = hamlFasad(hij.d);
+  const week = [];
+  for (let i = 0; i < 7; i++) {
+    const di = d0 + i * DAY, h = hijriOfMs(di + 12 * HOUR), f = hamlFasad(h.d);
+    week.push(`<button type="button" class="wday" data-day="${S.tday + i}" ${i === 0 ? 'aria-current="true"' : ''}>
+      <div class="row"><b>${esc(dateLbl(di, true))}</b><span class="tag ${f.kind}" style="font-size:12px;padding:1px 8px">${esc(t(f.kind))}</span></div>
+      <div class="row small muted"><span>${esc(hijriLbl(h))}</span></div>
+      <div class="times">${dayExtremes(st, di).map(e => `<span class="${e.type}">${e.type === 'H' ? '▲' : '▼'} <span class="ltr">${esc(fmtT(e.t))}</span></span>`).join('')}</div>
+      ${fig(st, di, true, '')}
+    </button>`);
+  }
+  return `
+  <section class="card">
+    <div class="datenav">
+      <button type="button" class="icon-btn" data-shift="-1" aria-label="${S.lang === 'ar' ? 'اليوم السابق' : 'Previous day'}">${S.lang === 'ar' ? I.prev : I.next}</button>
+      <div class="mid"><b>${esc(dateLbl(d0, true))}</b><span class="small muted">${esc(hijriLbl(hij))} · <span style="color:var(--${hf.kind})">${esc(t(hf.kind))}</span></span></div>
+      <button type="button" class="icon-btn" data-shift="1" aria-label="${S.lang === 'ar' ? 'اليوم التالي' : 'Next day'}">${S.lang === 'ar' ? I.next : I.prev}</button>
+    </div>
+    ${S.tday !== 0 ? `<div style="text-align:center;margin-top:8px"><button type="button" class="btn sm" data-shift="0">${esc(t('today'))}</button></div>` : ''}
+    <div style="margin-top:10px">${scrubHtml(st, d0 - DAY, d0 + 8 * DAY, S.tday === 0 ? Date.now() : d0 + 12 * HOUR)}</div>
+    ${st.note ? `<p class="note small" style="margin:10px 0 0">${esc(t(st.note))}</p>` : ''}
+    <div class="events">${ev.map(e => `<div class="ev ${e.type}"><div class="t">${timeHtml(e.t)}</div><div class="k">${esc(t(e.type === 'H' ? 'high' : 'low'))}</div></div>`).join('')}</div>
+  </section>
+  <h2 class="h2">${esc(sName(st))} · ${esc(t('week'))}</h2>
+  <div class="week">${week.join('')}</div>
+  <p class="foot">${esc(t('disclaimer'))}</p>`;
+}
+
+/* ================= Weather ================= */
+const wxMem = {};
+function wxUrls(st) {
+  const f = `https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&wind_speed_unit=kn&timezone=Asia%2FQatar&forecast_days=7`;
+  const m = `https://marine-api.open-meteo.com/v1/marine?latitude=${st.mlat}&longitude=${st.mlon}&current=wave_height,wave_direction,wave_period,sea_surface_temperature&hourly=wave_height&daily=wave_height_max&timezone=Asia%2FQatar&forecast_days=7`;
+  return { f, m };
+}
+async function getJSON(url) {
+  const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = setTimeout(() => ac && ac.abort(), 15000);
+  try {
+    const r = await fetch(url, ac ? { signal: ac.signal } : {});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+async function getWx(st, force) {
+  const key = WX_KEY + st.id;
+  let cached = wxMem[st.id] || null;
+  if (!cached) { try { cached = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { cached = null; } }
+  if (cached && !force && Date.now() - cached.at < 40 * 60000) return cached;
+  try {
+    const u = wxUrls(st);
+    const [f, m] = await Promise.all([getJSON(u.f), getJSON(u.m).catch(() => null)]);
+    if (!f || !f.hourly) throw new Error('bad data');
+    const data = { at: Date.now(), f, m };
+    wxMem[st.id] = data;
+    try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) { /* full or blocked */ }
+    return data;
+  } catch (e) {
+    if (cached) return Object.assign({}, cached, { stale: true });
+    throw e;
+  }
+}
+function loadWx(st, force, where) {
+  getWx(st, force).then(d => {
+    if (S.station !== st.id) return;
+    if (where === 'today' && S.tab === 'today' && $('wx-today')) $('wx-today').innerHTML = wxTodayHtml(d);
+    if (where === 'weather' && S.tab === 'weather' && $('wx-body')) $('wx-body').innerHTML = wxFullHtml(d);
+  }).catch(() => {
+    const box = where === 'today' ? $('wx-today') : $('wx-body');
+    if (!box || S.station !== st.id) return;
+    box.innerHTML = `${where === 'today' ? `<h2>${esc(t('windNow'))}</h2>` : ''}<p class="muted" style="margin:0 0 10px">${esc(t('wxErr'))}</p><button type="button" class="btn sm" data-act="wx-retry" data-where="${where}">${esc(t('retry'))}</button>`;
+  });
+}
+function nowIdx(times) {
+  const p = qParts(Date.now());
+  const key = `${p.y}-${pad(p.m)}-${pad(p.d)}T${pad(p.hh)}:00`;
+  const i = times.indexOf(key);
+  return i >= 0 ? i : 0;
+}
+function windNowBlock(d) {
+  const c = d.f.current || {}, mc = d.m && d.m.current ? d.m.current : {};
+  const kn = c.wind_speed_10m, dir = c.wind_direction_10m, tier = bfTier(kn || 0);
+  const stamp = d.stale ? t('stale', { t: fmtT(d.at) }) : t('updated', { t: fmtT(d.at) });
+  return `
+    <div class="wind-now">
+      <div class="arrow" style="color:${BF_COL[tier]}">${arrowSvg(dir || 0, 34)}</div>
+      <div>
+        <div><span class="big ltr">${windVal(kn || 0)}</span> <span class="muted">${esc(windUnit())}</span> · <b>${esc(t('from', { d: dirName(dir || 0) }))}</b></div>
+        <div class="small muted">${esc(t('gust'))} <span class="ltr">${windVal(c.wind_gusts_10m || 0)}</span> ${esc(windUnit())} · <span style="color:${BF_COL[tier]};font-weight:600">${esc(t('bf')[tier])}</span> · ${esc(t('bft', { n: beaufort(kn || 0) }))}</div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b class="ltr">${Math.round(c.temperature_2m)}°</b><span>${esc(t('temp'))}</span></div>
+      <div class="stat"><b class="ltr">${Math.round(c.relative_humidity_2m)}%</b><span>${esc(t('hum'))}</span></div>
+      <div class="stat"><b class="ltr">${mc.wave_height != null ? mc.wave_height.toFixed(1) : '–'}</b><span>${esc(t('waves'))} (${esc(t('m'))})</span></div>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">${esc(stamp)}</p>`;
+}
+function wxTodayHtml(d) { return `<h2>${esc(t('windNow'))}</h2>${windNowBlock(d)}`; }
+function wxFullHtml(d) {
+  const h = d.f.hourly, i0 = nowIdx(h.time), mh = d.m && d.m.hourly ? d.m.hourly : null;
+  let hours = '';
+  for (let i = i0; i < Math.min(h.time.length, i0 + 48); i++) {
+    const kn = h.wind_speed_10m[i], tier = bfTier(kn);
+    const hh = +h.time[i].slice(11, 13);
+    const lbl = i === i0 ? (S.lang === 'ar' ? 'الحين' : 'Now') : (S.h12 ? ((hh % 12 || 12) + (hh < 12 ? t('am') : t('pm'))) : pad(hh) + ':00');
+    const newDay = hh === 0 && i !== i0;
+    hours += `<div class="hour"${newDay ? ' style="box-shadow:inset 0 2px 0 var(--sea)"' : ''}><div class="h">${esc(lbl)}</div><div style="color:${BF_COL[tier]}">${arrowSvg(h.wind_direction_10m[i], 22)}</div><b class="ltr">${windVal(kn)}</b><div class="g">${esc(t('gust'))} <span class="ltr">${windVal(h.wind_gusts_10m[i])}</span></div>${mh && mh.wave_height && mh.wave_height[i] != null ? `<div class="g">${mh.wave_height[i].toFixed(1)} ${esc(t('m'))}</div>` : ''}<div class="bf" style="background:${BF_COL[tier]}"></div></div>`;
+  }
+  const dd = d.f.daily, md = d.m && d.m.daily ? d.m.daily : null;
+  const maxK = Math.max(30, ...dd.wind_gusts_10m_max);
+  const days = dd.time.map((ds, i) => {
+    const [y, m, dn] = ds.split('-').map(Number), d0 = qDayStart(y, m, dn);
+    const kn = dd.wind_speed_10m_max[i], g = dd.wind_gusts_10m_max[i], tier = bfTier(kn);
+    return `<div class="day"><span>${esc(dateLbl(d0, true))}</span><span style="color:${BF_COL[tier]}">${arrowSvg(dd.wind_direction_10m_dominant[i], 22)}</span>
+      <div><div class="meter"><i style="width:${(kn / maxK * 100).toFixed(0)}%;background:${BF_COL[tier]}"></i></div><div class="small muted"><span class="ltr">${windVal(kn)}</span>–<span class="ltr">${windVal(g)}</span> ${esc(windUnit())}${md && md.wave_height_max && md.wave_height_max[i] != null ? ' · ' + esc(t('waves')) + ' ' + md.wave_height_max[i].toFixed(1) + ' ' + esc(t('m')) : ''}</div></div>
+      <span class="small ltr">${Math.round(dd.temperature_2m_max[i])}° / ${Math.round(dd.temperature_2m_min[i])}°</span></div>`;
+  }).join('');
+  return `<section class="card">${windNowBlock(d)}</section>
+    <section class="card"><h2>${esc(t('next48'))}</h2><div class="hours" dir="${S.lang === 'ar' ? 'rtl' : 'ltr'}">${hours}</div></section>
+    <section class="card"><h2>${esc(t('week'))}</h2><div class="days">${days}</div></section>`;
+}
+function vWeather() {
+  const st = station();
+  afterHooks.push(() => loadWx(st, false, 'weather'));
+  return `<div id="wx-body" aria-live="polite"><section class="card"><p class="muted" style="margin:0">${esc(t('wxLoading'))}</p></section></div>
+  <div class="btns" style="margin-top:0"><a class="btn" href="https://www.windy.com/?${st.lat},${st.lon},9" target="_blank" rel="noopener">${esc(t('windMap'))}</a><button type="button" class="btn" data-act="wx-retry" data-where="weather">${esc(t('retry'))}</button></div>
+  <p class="foot"><a href="https://open-meteo.com/" target="_blank" rel="noopener">${esc(t('wxSrc'))}</a> (CC BY 4.0)</p>`;
+}
+
+/* ================= Prayer + Qibla ================= */
+let heading = null, compassOn = false;
+function prayerLoc() { return gps ? { lat: gps.lat, lon: gps.lon, name: S.lang === 'ar' ? 'موقعك' : 'your position' } : { lat: station().lat, lon: station().lon, name: sName(station()) }; }
+function vPrayer() {
+  const now = Date.now(), d0 = qMidnight(now), L = prayerLoc();
+  const pt = prayerTimes(d0, L.lat, L.lon), ptN = prayerTimes(d0 + DAY, L.lat, L.lon);
+  const order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  let nextK = order.find(k => k !== 'sunrise' && pt[k] > now), nextT = nextK ? pt[nextK] : ptN.fajr;
+  if (!nextK) nextK = 'fajr';
+  const qb = bearingTo(L.lat, L.lon, KAABA[0], KAABA[1]);
+  return `
+  <section class="card hero">
+    <div class="label">${esc(t('nextPrayer'))}</div>
+    <div class="what" style="font-size:24px;margin-top:2px">${esc(t('prayers.' + nextK))} · <span class="ltr">${esc(fmtT(nextT))}</span></div>
+    <div class="what" data-live="pcount" data-at="${nextT}">${esc(t('inT', { t: fmtDur(nextT - now) }))}</div>
+  </section>
+  <section class="card">
+    <div class="row"><h2 style="margin:0">${esc(dateLbl(now, true))}</h2><span class="small muted">${esc(hijriLbl(hijriOfMs(now)))}</span></div>
+    <div class="plist">${order.map(k => `<div class="prow${k === nextK && nextT === pt[k] ? ' next' : ''}"><span>${esc(t('prayers.' + k))}</span><b class="ltr">${esc(fmtT(pt[k]))}</b></div>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0">${esc(t('forLoc', { p: L.name }))}. ${esc(t('method'))}</p>
+  </section>
+  <section class="card">
+    <h2>${esc(t('qibla'))}</h2>
+    <div class="compass" id="compass" data-qb="${qb}">${compassSvg(qb)}</div>
+    <p style="text-align:center;margin:8px 0 0;font-weight:600" id="qibla-txt">${esc(t('qiblaDeg', { d: Math.round(qb) }))}</p>
+    <div style="text-align:center"><button type="button" class="btn primary" data-act="compass" style="margin-top:10px">${esc(t('compassOn'))}</button></div>
+    <p class="small muted" style="margin:10px 0 0">${esc(t('compassHint'))}</p>
+  </section>`;
+}
+function compassSvg(qb) {
+  const h = heading == null ? 0 : heading;
+  let ticks = '';
+  for (let a = 0; a < 360; a += 15) {
+    const big = a % 90 === 0, r1 = big ? 78 : 84;
+    ticks += `<line x1="100" y1="${100 - r1}" x2="100" y2="12" transform="rotate(${a} 100 100)" stroke="var(--ink-soft)" stroke-width="${big ? 2.4 : 1.2}"/>`;
+  }
+  const lbl = ['N', 'E', 'S', 'W'].map((s, i) => `<text x="100" y="40" transform="rotate(${i * 90} 100 100)" text-anchor="middle" font-size="15" font-weight="700" fill="${i === 0 ? 'var(--haml)' : 'var(--ink)'}" font-family="var(--font-ui)">${s}</text>`).join('');
+  const facing = heading != null && Math.abs(((qb - h + 540) % 360) - 180) < 5;
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="${esc(t('qiblaDeg', { d: Math.round(qb) }))}">
+    <circle cx="100" cy="100" r="94" fill="var(--panel-2)" stroke="${facing ? 'var(--accent)' : 'var(--rule)'}" stroke-width="${facing ? 4 : 1.5}"/>
+    <g id="dial" style="transform:rotate(${-h}deg);transform-origin:100px 100px;transition:transform .25s linear">${ticks}${lbl}
+      <g transform="rotate(${qb} 100 100)"><path d="M100 22 L111 52 L100 46 L89 52 Z" fill="var(--accent)"/><rect x="93" y="54" width="14" height="12" rx="2" fill="var(--ink)"/></g>
+      <line x1="100" y1="100" x2="100" y2="58" stroke="var(--accent)" stroke-width="3" transform="rotate(${qb} 100 100)" stroke-linecap="round"/>
+    </g>
+    <path d="M100 4 L106 16 L94 16 Z" fill="var(--ink)"/>
+    <circle cx="100" cy="100" r="5" fill="var(--ink)"/>
+  </svg>`;
+}
+function startCompass() {
+  const DOE = window.DeviceOrientationEvent;
+  if (!DOE) { toast(t('compassNo')); return; }
+  const go = () => {
+    if (compassOn) return;
+    compassOn = true;
+    window.addEventListener('deviceorientationabsolute', onOri, true);
+    window.addEventListener('deviceorientation', onOri, true);
+    setTimeout(() => { if (heading == null) toast(t('compassNo')); }, 2500);
+  };
+  try {
+    if (typeof DOE.requestPermission === 'function') {
+      DOE.requestPermission().then(r => (r === 'granted' ? go() : toast(t('compassNo')))).catch(() => toast(t('compassNo')));
+    } else go();
+  } catch (e) { toast(t('compassNo')); }
+}
+let oriFrame = 0;
+function onOri(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
+  else if (e.absolute && typeof e.alpha === 'number') h = (360 - e.alpha) % 360;
+  if (h == null) return;
+  heading = h;
+  if (oriFrame) return;
+  oriFrame = requestAnimationFrame(() => {
+    oriFrame = 0;
+    const c = $('compass');
+    if (c && S.tab === 'prayer') {
+      const qb = +c.dataset.qb;
+      c.innerHTML = compassSvg(qb);
+      const facing = Math.abs(((qb - heading + 540) % 360) - 180) < 5;
+      $('qibla-txt').textContent = facing ? t('facing') : t('qiblaDeg', { d: Math.round(qb) });
+    }
+  });
+}
+
+/* ================= Tools: position, converter, marks, trolling ================= */
+let gps = null, gpsErr = null, gpsWatch = null, gpsWant = false;
+function startGPS() {
+  gpsWant = true;
+  if (!navigator.geolocation) { gpsErr = 'no'; render(); return; }
+  if (gpsWatch != null) return;
+  try {
+    gpsWatch = navigator.geolocation.watchPosition(p => {
+      const first = !gps;
+      gps = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
+      gpsErr = null;
+      if (pendingNearest) { pendingNearest = false; pickNearest(); }
+      if (S.tab === 'tools' && (S.tool === 'pos' || S.tool === 'marks')) updateGPSView(first);
+    }, err => {
+      gpsErr = err && err.code === 1 ? 'denied' : 'err';
+      gpsWatch = null;
+      if (pendingNearest) { pendingNearest = false; toast(t('geoErr')); }
+      if (S.tab === 'tools') render();
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  } catch (e) { gpsErr = 'no'; render(); }
+}
+let pendingNearest = false;
+function pickNearest() {
+  if (!gps) { pendingNearest = true; startGPS(); toast(t('locating')); return; }
+  let best = STATIONS[0], bd = Infinity;
+  for (const st of STATIONS) { const d = distanceKm(gps.lat, gps.lon, st.lat, st.lon); if (d < bd) { bd = d; best = st; } }
+  S.station = best.id; saveS(); renderPorts(); render();
+  toast(`${t('nearest')}: ${sName(best)} (${bd.toFixed(0)} ${S.lang === 'ar' ? 'كم' : 'km'})`);
+}
+function coordBlock(lat, lon, idp) {
+  const rows = [['ddm', t('ddm')], ['dms', t('dms')], ['dd', t('dd')]].map(([m, lbl]) => {
+    const txt = m === 'dd' ? `${fmtCoord(lat, true, 'dd')}, ${fmtCoord(lon, false, 'dd')}` : `${fmtCoord(lat, true, m)}  ${fmtCoord(lon, false, m)}`;
+    return `<div class="coord"><div><div class="k">${esc(lbl)}</div><div class="v" id="${idp}-${m}">${esc(m === 'dd' ? txt : `${fmtCoord(lat, true, m)}\n${fmtCoord(lon, false, m)}`).replace('\n', '<br>')}</div></div><button type="button" class="btn sm" data-copy="${esc(txt)}">${esc(t('copy'))}</button></div>`;
+  }).join('');
+  return rows;
+}
+function mapsLink(lat, lon) { return `https://maps.google.com/?q=${lat.toFixed(6)},${lon.toFixed(6)}`; }
+function vTools() {
+  const seg = ['pos', 'conv', 'marks', 'troll'].map(k => `<button type="button" data-tool="${k}" aria-pressed="${S.tool === k}">${esc(t(k))}</button>`).join('');
+  let body = '';
+  if (S.tool === 'pos') body = posHtml();
+  else if (S.tool === 'conv') body = convHtml();
+  else if (S.tool === 'marks') body = marksHtml();
+  else body = trollHtml();
+  return `<div class="seg" role="group">${seg}</div>${body}`;
+}
+function posHtml() {
+  if (!gpsWant) return `<section class="card" style="text-align:center"><p class="muted">${esc(t('ddm'))} · ${esc(t('dms'))} · ${esc(t('dd'))}</p><button type="button" class="btn primary" data-act="gps">${I.pin}${esc(t('locate'))}</button></section>`;
+  if (gpsErr && !gps) return `<section class="card"><p class="note">${esc(gpsErr === 'no' ? t('geoNo') : t('geoErr'))}</p><div class="btns"><button type="button" class="btn" data-act="gps-retry">${esc(t('retry'))}</button></div></section>`;
+  if (!gps) return `<section class="card"><p class="muted" style="margin:0">${esc(t('locating'))}</p></section>`;
+  return `<section class="card" id="pos-card">${posInner()}</section>`;
+}
+function posInner() {
+  const st = STATIONS.reduce((a, b) => distanceKm(gps.lat, gps.lon, a.lat, a.lon) < distanceKm(gps.lat, gps.lon, b.lat, b.lon) ? a : b);
+  return `${coordBlock(gps.lat, gps.lon, 'gp')}
+    <p class="small muted" style="margin:6px 0 0">${esc(t('acc', { m: Math.round(gps.acc) }))} · ${esc(t('nearest'))}: ${esc(sName(st))}</p>
+    <div class="btns"><button type="button" class="btn primary" data-act="mark-new" data-lat="${gps.lat}" data-lon="${gps.lon}">${esc(t('save'))}</button><a class="btn" href="${mapsLink(gps.lat, gps.lon)}" target="_blank" rel="noopener">${esc(t('openMap'))}</a></div>`;
+}
+function updateGPSView(first) {
+  if (S.tool === 'pos') { const c = $('pos-card'); if (c && !first) c.innerHTML = posInner(); else render(); }
+  else if (S.tool === 'marks') { document.querySelectorAll('[data-away]').forEach(el => { const m = MARKS.find(x => x.id === el.dataset.away); if (m) el.textContent = awayTxt(m); }); }
+}
+let convText = '';
+function convHtml() {
+  const r = convText.trim() ? parseCoords(convText) : null;
+  return `<section class="card">
+    <label class="f" for="conv-in">${esc(t('convHint'))}</label>
+    <textarea id="conv-in" placeholder="25 17.502 N 51 32.070 E" spellcheck="false" autocomplete="off">${esc(convText)}</textarea>
+    <div id="conv-out" aria-live="polite">${convOut(r)}</div>
+  </section>`;
+}
+function convOut(r) {
+  if (!convText.trim()) return '';
+  if (!r) return `<p class="note" style="margin-top:10px">${esc(t('convBad'))}</p>`;
+  return `<div style="margin-top:8px">${coordBlock(r.lat, r.lon, 'cv')}</div>
+    <div class="btns"><button type="button" class="btn primary" data-act="mark-new" data-lat="${r.lat}" data-lon="${r.lon}">${esc(t('save'))}</button><a class="btn" href="${mapsLink(r.lat, r.lon)}" target="_blank" rel="noopener">${esc(t('openMap'))}</a></div>`;
+}
+let markDraft = null, delArm = null;
+function awayTxt(m) {
+  const from = gps || station();
+  const km = distanceKm(from.lat, from.lon, m.lat, m.lon), b = bearingTo(from.lat, from.lon, m.lat, m.lon);
+  return t('away', { km: km < 10 ? km.toFixed(1) : Math.round(km), b: Math.round(b) }) + ' · ' + (gps ? (S.lang === 'ar' ? 'من موقعك' : 'from you') : (S.lang === 'ar' ? 'من ' : 'from ') + sName(station()));
+}
+function marksHtml() {
+  let draft = '';
+  if (markDraft) {
+    draft = `<section class="card" id="mark-form">
+      <div class="v num ltr" style="font-size:20px">${esc(fmtCoord(markDraft.lat, true, 'ddm'))}  ${esc(fmtCoord(markDraft.lon, false, 'ddm'))}</div>
+      <label class="f" for="mk-name">${esc(t('name'))}<input type="text" id="mk-name" maxlength="60" autocomplete="off" value="${esc(markDraft.name || '')}"></label>
+      <div class="f">${esc(t('kind'))}<div class="opt" id="mk-kind">${['spot', 'trap', 'other'].map(k => `<button type="button" data-kind="${k}" aria-pressed="${(markDraft.kind || 'spot') === k}">${esc(t('kinds.' + k))}</button>`).join('')}</div></div>
+      <label class="f" for="mk-note">${esc(t('note'))}<input type="text" id="mk-note" maxlength="140" autocomplete="off" value="${esc(markDraft.note || '')}"></label>
+      <div class="btns"><button type="button" class="btn primary" data-act="mark-save">${esc(t('add'))}</button><button type="button" class="btn" data-act="mark-cancel">${esc(t('cancel'))}</button></div>
+    </section>`;
+  }
+  const list = MARKS.length ? MARKS.slice().sort((a, b) => b.at - a.at).map(m => `
+    <div class="mark">
+      <div class="row"><b>${esc(m.name || t('kinds.' + (m.kind || 'spot')))}</b><span class="tag" style="color:var(--sea);font-size:12px;padding:1px 8px">${esc(t('kinds.' + (m.kind || 'spot')))}</span></div>
+      <div class="num ltr" style="font-size:19px;font-weight:600">${esc(fmtCoord(m.lat, true, 'ddm'))}  ${esc(fmtCoord(m.lon, false, 'ddm'))}</div>
+      ${m.note ? `<div class="small">${esc(m.note)}</div>` : ''}
+      <div class="small muted" data-away="${esc(m.id)}">${esc(awayTxt(m))}</div>
+      <div class="btns" style="margin-top:4px">
+        <button type="button" class="btn sm" data-copy="${esc(fmtCoord(m.lat, true, 'ddm') + '  ' + fmtCoord(m.lon, false, 'ddm'))}">${esc(t('copy'))}</button>
+        <a class="btn sm" href="${mapsLink(m.lat, m.lon)}" target="_blank" rel="noopener">${esc(t('openMap'))}</a>
+        <button type="button" class="btn sm" data-del="${esc(m.id)}">${esc(t('del'))}</button>
+      </div>
+      ${delArm === m.id ? `<p class="note small" style="margin:4px 0 0">${esc(t('delAsk', { n: m.name || '' }))}</p>` : ''}
+    </div>`).join('') : `<div class="empty">${esc(t('marksEmpty'))}</div>`;
+  return `${draft}<section class="card"><div class="row"><h2 style="margin:0">${esc(t('marks'))} (${MARKS.length})</h2>${MARKS.length ? `<button type="button" class="btn sm" data-act="marks-copy">${esc(t('copyAll'))}</button>` : ''}</div>${list}</section>
+    ${!gps ? `<div class="btns" style="margin-top:0"><button type="button" class="btn" data-act="gps">${I.pin}${esc(t('locate'))}</button></div>` : ''}`;
+}
+
+/* --- Trolling calculator (logic and chart data from i-7bm/trolling) --- */
+/* CALC-START */
+const FT = 0.3048;
+const METHODS = {
+  live: { species: 'King Mackerel', speciesAr: 'كنعد', method: 'Live bait', methodAr: 'طعم حي', speedKmh: '1.5–4.5', speedKn: '0.8–2.4',
+    sizeLabel: 'Lead weight', sizeLabelAr: 'بلد', sizeNoun: 'Lead', sizeNounAr: 'بلد',
+    sizes: [4, 6, 8, 10, 12, 14, 16], rows: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130],
+    ft: [[5.5, 6, 7.5, 8.5, 11, 13.5, 16], [11, 12, 15, 17, 22, 27, 32], [16.5, 18, 22.5, 25.5, 33, 40.5, 48], [22, 24, 30, 34, 44, 54, 64], [27, 30, 37.5, 42.5, 55, 67.5, 80], [33, 36, 45, 51, 66, 81, 96], [38.5, 42, 52.5, 59.5, 77, 94.5, 112], [44, 48, 60, 68, 88, 108, 128], [49.5, 54, 67.5, 76.5, 99, 121.5, 144], [55, 60, 75, 85, 110, 135, 160], [60.5, 66, 82.5, 93.5, 121, 148.5, 176], [66, 72, 90, 102, 132, 162, 192], [71.5, 78, 97.5, 110.5, 143, 175.5, 208]] },
+  hammour: { species: 'Hammour', speciesAr: 'هامور', method: 'Yo-Zuri board lures', methodAr: 'بورد', speedKmh: '6–7', speedKn: '3.2–3.8',
+    sizeLabel: 'Board size', sizeLabelAr: 'بورد', sizeNoun: 'Board', sizeNounAr: 'بورد',
+    sizes: [9, 10, 11, 12], rows: [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70],
+    ft: [[15, 19, 18, 20], [24, 25, 24, 27], [29, 32, 31, 36], [32, 38, 33, 42], [37, 41, 41, 48], [39, 46, 43, 53], [40, 48, 48, 55], [41.5, 51, 52, 59], [43, 54, 53, 63], [43.5, 56, 55, 63.5], [44, 58, 58, 64], [44.5, 59, 61, 68], [45, 60, 64, 72]] },
+  spoon: { species: 'King Mackerel', speciesAr: 'كنعد', method: 'Yo-Zuri board spoon', methodAr: 'بورد سبون', speedKmh: '11–12', speedKn: '5.9–6.5',
+    sizeLabel: 'Board size', sizeLabelAr: 'بورد', sizeNoun: 'Board', sizeNounAr: 'بورد',
+    sizes: [6, 7, 8, 9, 10, 11, 12], rows: [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70],
+    ft: [[12, 12, 15, 16, 18, 20, 21], [15, 17, 20, 23, 25, 27, 28], [18, 22, 26, 30, 32, 35, 39], [20, 24, 30, 35, 40, 41, 45], [23, 27, 35, 40, 45, 48, 51], [24.5, 28, 37, 43, 49, 52, 55], [25, 31, 40, 47, 54, 55, 62], [26.5, 33, 42, 49, 56, 59, 69], [28, 35, 44, 54, 62, 62, 72], [29, 37, 46, 56, 64, 67, 77], [30, 39, 47, 58, 66, 70, 79], [31, 40, 49, 60, 70, 72, 83], [32, 42, 51, 64, 73, 76, 87]] }
+};
+const AR_COLORS = ['', 'لون', 'لونين', 'ثلاثة ألوان', 'أربعة ألوان', 'خمسة ألوان', 'ستة ألوان', 'سبعة ألوان', 'ثمانية ألوان', 'تسعة ألوان', 'عشرة ألوان', 'أحد عشر لون', 'اثنا عشر لون', 'ثلاثة عشر لون'];
+function column(m, size) { const j = m.sizes.indexOf(size); return [0].concat(m.ft.map(row => row[j])); }
+function lineForDepth(m, size, targetFt) {
+  if (!(targetFt > 0)) return null;
+  const L = [0].concat(m.rows), D = column(m, size);
+  if (targetFt > D[D.length - 1] + 1e-9) return { over: true };
+  for (let i = 0; i < D.length - 1; i++) if (targetFt <= D[i + 1] + 1e-9) { const f = (targetFt - D[i]) / (D[i + 1] - D[i]); return { line: L[i] + f * (L[i + 1] - L[i]) }; }
+  return { over: true };
+}
+function depthForLine(m, size, lineM) {
+  if (!(lineM > 0)) return null;
+  const L = [0].concat(m.rows), D = column(m, size);
+  if (lineM > L[L.length - 1] + 1e-9) return { over: true };
+  for (let i = 0; i < L.length - 1; i++) if (lineM <= L[i + 1] + 1e-9) { const f = (lineM - L[i]) / (L[i + 1] - L[i]); return { ft: D[i] + f * (D[i + 1] - D[i]) }; }
+  return { over: true };
+}
+function solve(m, rod) {
+  const maxRow = m.rows[m.rows.length - 1];
+  if (rod.driver === 'line') {
+    const r = depthForLine(m, rod.size, rod.lineM);
+    if (!r) return { kind: 'empty' };
+    if (r.over) return { kind: 'too-long', maxRow };
+    return { kind: 'ok', line: rod.lineM, depthM: r.ft * FT };
+  }
+  const targetFt = rod.depthM / FT, r = lineForDepth(m, rod.size, targetFt);
+  if (!r) return { kind: 'empty' };
+  if (r.over) {
+    let sug = null;
+    for (const s of m.sizes) { const rr = lineForDepth(m, s, targetFt); if (rr && !rr.over) { sug = { size: s, line: rr.line }; break; } }
+    const col = column(m, rod.size);
+    return { kind: 'too-deep', maxFt: col[col.length - 1], maxRow, sug };
+  }
+  return { kind: 'ok', line: r.line, depthM: rod.depthM };
+}
+function round1(x) { return Math.round(x * 10) / 10; }
+function trim1(x) { const r = round1(x); return Number.isInteger(r) ? String(r) : r.toFixed(1); }
+function floor1(x) { const r = Math.floor(x * 10 + 1e-6) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); }
+function splitColors(meters) { const total = round1(meters), c = Math.floor(total / 10 + 1e-9); return { c, e: round1(total - c * 10) }; }
+function colorsEn(meters) { const { c, e } = splitColors(meters); if (c === 0) return trim1(e) + ' m · less than 1 color'; const w = c === 1 ? '1 color' : c + ' colors'; return e > 0 ? w + ' + ' + trim1(e) + ' m' : w; }
+function colorsAr(meters) { const { c, e } = splitColors(meters); if (c === 0) return trim1(e) + ' م · أقل من لون'; const n = AR_COLORS[c] || (c + ' ألوان'); return e > 0 ? n + ' + ' + trim1(e) + ' م' : n; }
+function parseNum(s) {
+  if (s == null) return null;
+  const v0 = String(s).trim().replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, ch => String(ch.charCodeAt(0) - 0x06F0)).replace(/[٫,،]/g, '.');
+  if (v0 === '' || v0 === '.') return null;
+  const v = parseFloat(v0);
+  return Number.isFinite(v) ? v : null;
+}
+/* CALC-END */
+const TR_ORDER = ['spoon', 'hammour', 'live'], MAX_RODS = 4;
+function trState() {
+  const tr = S.troll;
+  if (!TR_ORDER.includes(tr.tab)) tr.tab = 'spoon';
+  if (tr.depthUnit !== 'ft') tr.depthUnit = 'm';
+  if (!tr.rods || typeof tr.rods !== 'object') tr.rods = {};
+  const defs = { live: [{ size: 8, driver: 'depth', depthM: 10, lineM: null }], hammour: [{ size: 10, driver: 'depth', depthM: 15, lineM: null }], spoon: [{ size: 6, driver: 'depth', depthM: 6, lineM: null }, { size: 9, driver: 'line', depthM: null, lineM: 30 }] };
+  for (const k of TR_ORDER) {
+    const m = METHODS[k];
+    const list = Array.isArray(tr.rods[k]) ? tr.rods[k].filter(r => r && typeof r === 'object').slice(0, MAX_RODS) : [];
+    tr.rods[k] = (list.length ? list : defs[k]).map(r => ({ size: m.sizes.includes(r.size) ? r.size : m.sizes[0], driver: r.driver === 'line' ? 'line' : 'depth',
+      depthM: Number.isFinite(r.depthM) ? r.depthM : null, lineM: Number.isFinite(r.lineM) ? r.lineM : null }));
+  }
+  return tr;
+}
+function trollHtml() {
+  const tr = trState(), m = METHODS[tr.tab], ar = S.lang === 'ar';
+  afterHooks.push(trollRefresh);
+  const tabs = TR_ORDER.map(k => `<button type="button" data-ttab="${k}" aria-pressed="${tr.tab === k}">${esc(t('tr.' + k))}</button>`).join('');
+  return `<section class="card">
+    <div class="opt" role="group">${tabs}</div>
+    <div class="row" style="margin-top:12px;align-items:flex-end">
+      <div><b style="font-size:18px">${esc(ar ? m.speciesAr + ' – ' + m.methodAr : m.species + ' – ' + m.method)}</b><div class="small muted">${esc(t('tr.speed'))}: ${ar ? `${m.speedKmh} كم/س ≈ ${m.speedKn} عقدة` : `<span class="ltr">${m.speedKmh} km/h ≈ ${m.speedKn} kn</span>`}</div></div>
+      <div class="opt" role="group" style="margin:0"><button type="button" data-du="m" aria-pressed="${tr.depthUnit === 'm'}">${ar ? 'م' : 'm'}</button><button type="button" data-du="ft" aria-pressed="${tr.depthUnit === 'ft'}">${ar ? 'قدم' : 'ft'}</button></div>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">${esc(t('tr.hint'))}</p>
+  </section>
+  <div id="rods" style="display:flex;flex-direction:column;gap:12px">${tr.rods[tr.tab].map((r, i) => rodHtml(m, r, i, tr.rods[tr.tab].length)).join('')}</div>
+  ${tr.rods[tr.tab].length < MAX_RODS ? `<button type="button" class="btn" data-act="rod-add" style="width:100%;border-style:dashed">${esc(t('tr.addRod'))}</button>` : ''}
+  <p class="foot">${esc(t('tr.foot'))}</p>`;
+}
+function rodHtml(m, rod, i, count) {
+  const tr = S.troll, ar = S.lang === 'ar', n = m.rows[m.rows.length - 1] / 10;
+  return `<article class="card" data-rod="${i}">
+    <div class="row"><b>${esc(t('tr.rod', { n: i + 1 }))}</b>${count > 1 ? `<button type="button" class="btn sm" data-act="rod-del" data-rod="${i}">${esc(t('del'))}</button>` : ''}</div>
+    <div class="small muted" style="margin-top:6px">${esc(ar ? m.sizeLabelAr : m.sizeLabel)}</div>
+    <div class="chips" style="--n:${m.sizes.length}">${m.sizes.map(s => `<button type="button" class="chip" data-size="${s}" data-rod="${i}" aria-pressed="${rod.size === s}">${s}</button>`).join('')}</div>
+    <div class="pair">
+      <div class="field" data-f="line"><label class="k" for="tl-${i}">${esc(t('tr.line'))} (${ar ? 'م' : 'm'})</label><input id="tl-${i}" data-in="line" data-rod="${i}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"><div class="alt" data-o="line"></div></div>
+      <div class="field" data-f="depth"><label class="k" for="td-${i}">${esc(t('tr.depth'))} (${ar ? (tr.depthUnit === 'ft' ? 'قدم' : 'م') : tr.depthUnit})</label><input id="td-${i}" data-in="depth" data-rod="${i}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"><div class="alt" data-o="depth"></div></div>
+    </div>
+    <div class="strip" style="--n:${n}" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<span class="cell" style="--c:var(--b${(k % 5) + 1})"><i></i></span>`).join('')}</div>
+    <div class="note" data-o="note" hidden style="margin-top:10px"></div>
+  </article>`;
+}
+function updateRod(i, typing) {
+  const tr = S.troll, m = METHODS[tr.tab], rod = tr.rods[tr.tab][i];
+  const card = document.querySelector(`#rods [data-rod="${i}"].card`);
+  if (!card || !rod) return;
+  const ar = S.lang === 'ar', res = solve(m, rod), ok = res.kind === 'ok', lineDrv = rod.driver === 'line';
+  const toU = v => tr.depthUnit === 'ft' ? v / FT : v;
+  card.querySelector('[data-f="line"]').classList.toggle('res', !lineDrv && ok);
+  card.querySelector('[data-f="depth"]').classList.toggle('res', lineDrv && ok);
+  const lineShown = lineDrv ? (rod.lineM > 0 ? rod.lineM : null) : (ok ? Math.max(1, Math.round(res.line)) : null);
+  const depthShown = lineDrv ? (ok ? res.depthM : null) : (rod.depthM > 0 ? rod.depthM : null);
+  const li = card.querySelector('[data-in="line"]'), di = card.querySelector('[data-in="depth"]');
+  if (!(typing && lineDrv)) li.value = lineShown == null ? '' : trim1(lineShown);
+  if (!(typing && !lineDrv)) di.value = depthShown == null ? '' : (lineDrv ? round1(toU(depthShown)).toFixed(1) : trim1(toU(depthShown)));
+  li.placeholder = lineDrv ? '0' : '—'; di.placeholder = lineDrv ? '—' : '0';
+  card.querySelector('[data-o="line"]').textContent = lineShown == null ? '' : (ar ? colorsAr(lineShown) : colorsEn(lineShown));
+  card.querySelector('[data-o="depth"]').textContent = depthShown == null ? '' : (tr.depthUnit === 'm' ? round1(depthShown / FT).toFixed(1) + (ar ? ' قدم' : ' ft') : round1(depthShown).toFixed(1) + (ar ? ' م' : ' m'));
+  const fill = lineShown || 0;
+  card.querySelectorAll('.cell i').forEach((el, k) => el.style.setProperty('--f', String(Math.max(0, Math.min(1, (fill - k * 10) / 10)))));
+  const note = card.querySelector('[data-o="note"]');
+  if (res.kind === 'too-deep') {
+    const u = ar ? (tr.depthUnit === 'ft' ? 'قدم' : 'م') : tr.depthUnit, target = trim1(toU(rod.depthM)), max = tr.depthUnit === 'ft' ? floor1(res.maxFt) : floor1(res.maxFt * FT);
+    const noun = ar ? m.sizeNounAr : m.sizeNoun;
+    let html = ar ? `<p style="margin:0">${esc(noun)} ${rod.size} ما يوصل ${target} ${u}. أقصى عمق له ${max} ${u} مع ${res.maxRow / 10} ألوان (${res.maxRow} م).</p>`
+      : `<p style="margin:0">${esc(noun)} ${rod.size} can't reach ${target} ${u}. It runs ${max} ${u} deep at most, with ${res.maxRow / 10} colors (${res.maxRow} m) out.</p>`;
+    if (res.sug) { const sl = Math.max(1, Math.round(res.sug.line)); html += `<button type="button" class="btn sm primary" style="margin-top:8px" data-size="${res.sug.size}" data-rod="${i}">${ar ? `استخدم ${esc(noun)} ${res.sug.size}: ${sl} م · ${esc(colorsAr(sl))}` : `Use ${esc(noun.toLowerCase())} ${res.sug.size}: ${sl} m · ${esc(colorsEn(sl))}`}</button>`; }
+    note.innerHTML = html; note.hidden = false;
+  } else if (res.kind === 'too-long') {
+    note.innerHTML = ar ? `<p style="margin:0">الجدول يوقف عند ${res.maxRow} م (${res.maxRow / 10} ألوان). اكتب ${res.maxRow} م أو أقل.</p>` : `<p style="margin:0">This chart stops at ${res.maxRow} m (${res.maxRow / 10} colors). Enter ${res.maxRow} m or less.</p>`;
+    note.hidden = false;
+  } else { note.hidden = true; note.innerHTML = ''; }
+}
+
+/* ================= settings sheet ================= */
+function openSettings() {
+  const o = (key, val, label) => `<button type="button" data-set="${key}" data-val="${val}" aria-pressed="${String(S[key]) === String(val)}">${esc(label)}</button>`;
+  $('sheet-box').innerHTML = `
+    <div class="row"><h2 id="sheet-title" style="margin:0;font-size:19px;color:var(--ink)">${esc(t('settings'))}</h2><button type="button" class="btn sm" data-act="close">${esc(t('close'))}</button></div>
+    <div class="setrow"><div class="small muted">${esc(t('lang'))}</div><div class="opt">${o('lang', 'ar', 'العربية')}${o('lang', 'en', 'English')}</div></div>
+    <div class="setrow"><div class="small muted">${esc(t('theme'))}</div><div class="opt">${['auto', 'dark', 'light'].map(k => o('theme', k, t('themes.' + k))).join('')}</div></div>
+    <div class="setrow"><div class="small muted">${esc(t('text'))}</div><div class="opt">${o('big', false, t('textN'))}${o('big', true, t('textB'))}</div></div>
+    <div class="setrow"><div class="small muted">${esc(t('timeFmt'))}</div><div class="opt">${o('h12', false, t('h24'))}${o('h12', true, t('h12'))}</div></div>
+    <div class="setrow"><div class="small muted">${esc(t('windU'))}</div><div class="opt">${['kn', 'kmh', 'ms'].map(k => o('wind', k, t(k))).join('')}</div></div>
+    <div class="setrow"><div class="small muted">${esc(t('hadj'))}</div><div class="opt">${o('hadj', -1, '−1')}${o('hadj', 0, '0')}${o('hadj', 1, '+1')}</div><p class="small muted" style="margin:6px 0 0">${esc(t('hadjHint'))}</p></div>
+    <p class="foot" style="padding-bottom:0">${esc(t('disclaimer'))}</p>
+    <p class="foot small" style="padding-top:0">v${VERSION}</p>`;
+  $('sheet').hidden = false;
+  const btn = $('sheet-box').querySelector('[data-act="close"]');
+  if (btn) btn.focus();
+}
+function closeSettings() { $('sheet').hidden = true; $('settings-btn').focus(); }
+
+/* ================= utils ================= */
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
+function copyText(txt) {
+  const done = () => toast(t('copied'));
+  const fallback = () => {
+    try { const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }
+    catch (e) { toast(txt); }
+  };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback); else fallback(); } catch (e) { fallback(); }
+}
+
+/* ================= events ================= */
+$('nav').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (!b || b.dataset.tab === S.tab) return;
+  S.tab = b.dataset.tab; saveS();
+  applyChrome(); render(); window.scrollTo(0, 0);
+  const nb = $('nav').querySelector(`[data-tab="${S.tab}"]`);
+  if (nb) nb.focus();
+});
+$('ports').addEventListener('click', e => {
+  const b = e.target.closest('[data-port]');
+  if (!b) return;
+  if (b.dataset.port === 'gps') { pickNearest(); return; }
+  if (b.dataset.port === S.station) return;
+  S.station = b.dataset.port; saveS(); renderPorts(); render();
+});
+$('settings-btn').addEventListener('click', openSettings);
+$('sheet').addEventListener('click', e => {
+  if (e.target === $('sheet')) { closeSettings(); return; }
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.act === 'close') { closeSettings(); return; }
+  if (b.dataset.set) {
+    const k = b.dataset.set, v = b.dataset.val;
+    S[k] = v === 'true' ? true : v === 'false' ? false : (k === 'hadj' ? +v : v);
+    saveS(); applyChrome(); render(); openSettings();
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeSettings(); });
+$('view').addEventListener('click', e => {
+  const b = e.target.closest('button, [data-copy]');
+  if (!b) return;
+  if (b.dataset.copy) { copyText(b.dataset.copy); return; }
+  if (b.dataset.shift != null) { const v = +b.dataset.shift; S.tday = v === 0 ? 0 : S.tday + v; scrubMem = {}; render(); return; }
+  if (b.dataset.day != null) { S.tday = +b.dataset.day; scrubMem = {}; render(); window.scrollTo({ top: 0 }); return; }
+  if (b.dataset.tool) { S.tool = b.dataset.tool; saveS(); render(); return; }
+  if (b.dataset.ttab) { S.troll.tab = b.dataset.ttab; saveS(); render(); trollRefresh(); return; }
+  if (b.dataset.du) { S.troll.depthUnit = b.dataset.du; saveS(); render(); trollRefresh(); return; }
+  if (b.dataset.kind) { if (markDraft) { markDraft.name = ($('mk-name') || {}).value; markDraft.note = ($('mk-note') || {}).value; markDraft.kind = b.dataset.kind; } render(); return; }
+  if (b.dataset.size && b.dataset.rod != null) {
+    const rods = S.troll.rods[S.troll.tab], i = +b.dataset.rod;
+    if (!rods[i]) return;
+    rods[i].size = +b.dataset.size; saveS();
+    const card = b.closest('.card');
+    card.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(+c.dataset.size === rods[i].size)));
+    updateRod(i, false); return;
+  }
+  if (b.dataset.del) {
+    if (delArm === b.dataset.del) { MARKS = MARKS.filter(m => m.id !== b.dataset.del); delArm = null; saveMarks(); }
+    else delArm = b.dataset.del;
+    render(); return;
+  }
+  const act = b.dataset.act;
+  if (act === 'wx-retry') { loadWx(station(), true, b.dataset.where); const box = b.dataset.where === 'today' ? $('wx-today') : $('wx-body'); if (box) box.insertAdjacentHTML('beforeend', `<p class="small muted">${esc(t('wxLoading'))}</p>`); }
+  else if (act === 'compass') startCompass();
+  else if (act === 'gps') { startGPS(); render(); }
+  else if (act === 'gps-retry') { gpsErr = null; gpsWatch = null; startGPS(); render(); }
+  else if (act === 'mark-new') { markDraft = { lat: +b.dataset.lat, lon: +b.dataset.lon, kind: 'spot', name: '', note: '' }; S.tool = 'marks'; saveS(); render(); const n = $('mk-name'); if (n) n.focus(); }
+  else if (act === 'mark-cancel') { markDraft = null; render(); }
+  else if (act === 'mark-save') {
+    if (!markDraft) return;
+    MARKS.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), lat: markDraft.lat, lon: markDraft.lon,
+      name: (($('mk-name') || {}).value || '').trim().slice(0, 60), note: (($('mk-note') || {}).value || '').trim().slice(0, 140), kind: markDraft.kind || 'spot', at: Date.now() });
+    saveMarks(); markDraft = null; render(); toast(t('saved'));
+  } else if (act === 'marks-copy') {
+    copyText(MARKS.map(m => `${m.name || t('kinds.' + m.kind)} (${t('kinds.' + m.kind)}): ${fmtCoord(m.lat, true, 'ddm')}  ${fmtCoord(m.lon, false, 'ddm')}${m.note ? ' – ' + m.note : ''}`).join('\n'));
+  } else if (act === 'rod-add') {
+    const rods = S.troll.rods[S.troll.tab]; if (rods.length >= MAX_RODS) return;
+    const last = rods[rods.length - 1]; rods.push(Object.assign({}, last)); saveS(); render(); trollRefresh();
+  } else if (act === 'rod-del') { S.troll.rods[S.troll.tab].splice(+b.dataset.rod, 1); saveS(); render(); trollRefresh(); }
+});
+$('view').addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'conv-in') { convText = el.value; $('conv-out').innerHTML = convOut(convText.trim() ? parseCoords(convText) : null); return; }
+  if (el.dataset && el.dataset.in) {
+    const tr = S.troll, rod = tr.rods[tr.tab][+el.dataset.rod];
+    if (!rod) return;
+    const v = parseNum(el.value);
+    if (el.dataset.in === 'depth') { rod.driver = 'depth'; rod.depthM = v == null ? null : (tr.depthUnit === 'ft' ? v * FT : v); }
+    else { rod.driver = 'line'; rod.lineM = v; }
+    updateRod(+el.dataset.rod, true); saveS();
+  }
+});
+$('view').addEventListener('focusout', e => { const el = e.target; if (el.dataset && el.dataset.in) updateRod(+el.dataset.rod, false); });
+$('view').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in) { e.preventDefault(); e.target.blur(); } });
+function trollRefresh() { if (S.tab === 'tools' && S.tool === 'troll') S.troll.rods[S.troll.tab].forEach((r, i) => updateRod(i, false)); }
+
+/* live countdowns; full refresh every few minutes or when a waqfa passes */
+let lastFull = Date.now(), lastNext = null;
+function tick() {
+  const now = Date.now();
+  if (document.hidden) return;
+  if (S.tab === 'today') {
+    const st = station(), w = waqfaState(st, now);
+    const key = w.next ? Math.round(w.next.t / 60000) : 0;
+    if (((lastNext !== null && key !== lastNext) || now - lastFull > 5 * 60000) && now - scrubBusy > 15000) { lastFull = now; lastNext = key; render(); return; }
+    lastNext = key;
+    const c = document.querySelector('[data-live="count"] .ltr'), bar = document.querySelector('[data-live="bar"]');
+    if (c && w.next) { const left = w.next.t - now; c.textContent = Math.floor(left / HOUR) + ':' + pad(Math.floor((left % HOUR) / 60000)); }
+    if (bar && w.prev && w.next) bar.style.width = (Math.min(1, Math.max(0, (now - w.prev.t) / (w.next.t - w.prev.t))) * 100).toFixed(1) + '%';
+  } else if (S.tab === 'prayer') {
+    const el = document.querySelector('[data-live="pcount"]');
+    if (el) { const at = +el.dataset.at; if (at <= now) render(); else el.textContent = t('inT', { t: fmtDur(at - now) }); }
+  }
+}
+setInterval(tick, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastFull = 0; tick(); } });
+
+applyChrome();
+render();
+if (S.tab === 'tools' && S.tool === 'troll') trollRefresh();
+}

@@ -1,0 +1,33 @@
+# مايات قطر · Qatar Tides
+
+تطبيق ويب لصيادين قطر: الوقفة، السجي والثبر، أوقات المد والجزر مع رسم تسحبه وتعرف الوقت والمستوى بالضبط، الحمل والفساد، الرياح والطقس، أوقات الصلاة والقبلة، القمر والتاريخ الهجري، الإحداثيات والتحويل، حاسبة الترولنق، والعلامات.
+
+**افتح التطبيق:** https://i-7bm.github.io/mayat-qatar/
+
+في الآيفون: افتحه في Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية». المد والجزر والصلاة والقمر تشتغل بدون إنترنت، والطقس يحتاج اتصال.
+
+المناطق: الدوحة، الوكرة، مسيعيد، الخور، راس لفان، الرويس، دخان، أبو سمرة.
+
+> للاسترشاد فقط، مو للملاحة.
+
+---
+
+## English
+
+A phone-first web app (installable PWA) for fishing in Qatar: waqfa countdown, rising/falling tide, a swipeable tide graph that reads the exact time and level under the cursor, haml/fasad, wind and weather, prayer times and qibla, moon and Hijri date, coordinates and a converter, a trolling line calculator, and saved marks.
+
+- **Tides** are computed on the device from harmonic constants (`data/stations.json`). The constants were fitted to the Qatar Meteorology Department's published high/low times. Median timing error is 6–8 min at most ports and about 17 min at Al Khor. Ras Laffan was fitted to a global tide model, so it is approximate.
+- **Heights** in metres are approximate (≈), above chart datum.
+- **Weather and sea state:** [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
+- **Prayer times:** Qatar method (Fajr 18°, Isha = Maghrib + 90 min).
+
+Not for navigation.
+
+## Develop
+
+```
+python3 tools/build.py      # rebuild docs/ after editing src/ or data/
+node tools/test_engine.js   # check tide times against QMD
+```
+
+GitHub Pages serves `docs/` from the `main` branch. See `CLAUDE.md` for how the code is laid out.
