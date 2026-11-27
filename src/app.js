@@ -1,7 +1,7 @@
 {
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
-const VERSION = '1.3';
+const VERSION = '1.4';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx2:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,8 +28,10 @@ const STR = {
     kn: 'عقدة', kmh: 'كم/س', ms: 'م/ث', m: 'م',
     prayers: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' },
     nextPrayer: 'الصلاة الجاية', inT: 'بعد {t}', qibla: 'القبلة', qiblaDeg: 'اتجاه القبلة {d}° من الشمال الحقيقي',
-    compassOn: 'تشغيل البوصلة', compassHint: 'خلّ الجوال مسطح وبعيد عن الحديد والمكينة. لما يصير السهم فوق تكون مواجه القبلة.',
-    compassNo: 'البوصلة غير متاحة على هذا الجهاز أو المتصفح.', facing: 'أنت مواجه القبلة',
+    compassOn: 'تشغيل البوصلة', compassHint: 'خلّ الجوال مسطّح وبعيد عن الحديد والمكينة، ولف لين تصير الكعبة تحت المؤشر اللي فوق.',
+    compassNo: 'البوصلة غير متاحة على هذا الجهاز أو المتصفح.', facing: 'أنت مواجه القبلة ✓',
+    qiblaFrom: 'اتجاه القبلة من الشمال', qiblaStart: 'شغّل البوصلة ولف لين تصير الكعبة فوق', turnR: 'لف يمين {d}', turnL: 'لف يسار {d}',
+    makkahKm: 'مكة المكرمة على بعد {km} كم', cardinals: ['ش', 'ق', 'ج', 'غ'],
     method: 'حسب دار التقويم القطري: الفجر على 18 درجة، العصر بظل المثل، العشاء بعد المغرب بساعة ونص. من الوكرة للخور نفس توقيت الدوحة، وغيرها (دخان، أبو سمرة، الشمال، البحر) محسوب لموقعك.',
     forLoc: 'حسب {p}', useMyLoc: 'حسب موقعي', locDoha: 'موقعك · توقيت الدوحة والساحل الشرقي', locNear: 'موقعك · قرب {p}',
     pos: 'موقعي', conv: 'المحوّل', marks: 'مواقعي', troll: 'الترولنق',
@@ -77,8 +79,10 @@ const STR = {
     kn: 'kn', kmh: 'km/h', ms: 'm/s', m: 'm',
     prayers: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
     nextPrayer: 'Next prayer', inT: 'in {t}', qibla: 'Qibla', qiblaDeg: 'Qibla bearing {d}° from true north',
-    compassOn: 'Start compass', compassHint: 'Hold the phone flat, away from steel and the engine. When the arrow points up you face the qibla.',
-    compassNo: "The compass isn't available on this device or browser.", facing: 'You are facing the qibla',
+    compassOn: 'Start compass', compassHint: 'Hold the phone flat, away from steel and the engine, and turn until the Kaaba sits under the marker at the top.',
+    compassNo: "The compass isn't available on this device or browser.", facing: 'You are facing the qibla ✓',
+    qiblaFrom: 'qibla bearing from north', qiblaStart: 'Start the compass and turn until the Kaaba is at the top', turnR: 'Turn right {d}', turnL: 'Turn left {d}',
+    makkahKm: 'Makkah is {km} km away', cardinals: ['N', 'E', 'S', 'W'],
     method: 'Qatar Calendar House times: Fajr 18°, Asr at one shadow length, Isha 90 min after Maghrib. Al Wakrah to Al Khor use Doha times; elsewhere (Dukhan, Abu Samra, Al Shamal, at sea) times are computed for your position.',
     forLoc: 'For {p}', useMyLoc: 'Use my position', locDoha: 'your position (Doha and east coast times)', locNear: 'your position, near {p}',
     pos: 'Position', conv: 'Convert', marks: 'Marks', troll: 'Trolling',
@@ -639,6 +643,7 @@ function prayerLoc() {
 function dayPrayers(d0, L) { return qatarPrayer(d0, L.lat, L.lon, { ramadan: hijriOfMs(d0 + 12 * HOUR).m === 9 }); }
 function vPrayer() {
   if (S.prayGps && !gps && gpsWatch == null && !gpsErr) afterHooks.push(startGPS); // keep following the phone once allowed
+  if (compassOn) afterHooks.push(kickCompass);
   const now = Date.now(), d0 = qMidnight(now), L = prayerLoc();
   const pt = dayPrayers(d0, L), ptN = dayPrayers(d0 + DAY, L);
   const order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -659,33 +664,74 @@ function vPrayer() {
     ${S.prayGps && gpsErr && !gps ? `<p class="note small" style="margin:8px 0 0">${esc(gpsErr === 'no' ? t('geoNo') : t('geoErr'))}</p>` : ''}
     <p class="small muted" style="margin:8px 0 0">${esc(t('method'))}</p>
   </section>
-  <section class="card">
-    <h2>${esc(t('qibla'))}</h2>
-    <div class="compass" id="compass" data-qb="${qb}">${compassSvg(qb)}</div>
-    <p style="text-align:center;margin:8px 0 0;font-weight:600" id="qibla-txt">${esc(t('qiblaDeg', { d: Math.round(qb) }))}</p>
-    <div style="text-align:center"><button type="button" class="btn primary" data-act="compass" style="margin-top:10px">${esc(t('compassOn'))}</button></div>
-    <p class="small muted" style="margin:10px 0 0">${esc(t('compassHint'))}</p>
+  <section class="card qibla-card">
+    <div class="row"><h2 style="margin:0">${esc(t('qibla'))}</h2><span class="small muted">${esc(t('makkahKm', { km: Math.round(distanceKm(L.lat, L.lon, KAABA[0], KAABA[1])).toLocaleString('en-US') }))}</span></div>
+    <div class="compass" id="compass" data-qb="${qb}" aria-label="${esc(t('qiblaDeg', { d: Math.round(qb) }))}">${compassSvg(qb)}</div>
+    <div class="qibla-read"><b class="ltr">${Math.round(qb)}°</b><span>${esc(t('qiblaFrom'))}</span></div>
+    <p class="qibla-status" id="qibla-txt" aria-live="polite">${esc(heading == null ? t('qiblaStart') : qiblaStatus(qb, heading))}</p>
+    ${compassOn && heading != null ? '' : `<div style="text-align:center"><button type="button" class="btn primary" data-act="compass">${esc(t('compassOn'))}</button></div>`}
+    <p class="small muted" style="margin:10px 0 0;text-align:center">${esc(t('compassHint'))}</p>
   </section>`;
 }
+// Kaaba icon (drawn here, no image file), centred on 0,0
+const KAABA_ICON = `<circle r="21" fill="#f6efdc" stroke="var(--accent)" stroke-width="3"/>
+  <g transform="translate(-13.2 -14) scale(.84)">
+    <path d="M16 2 L31 9 L16 16 L1 9 Z" fill="#3b3b3b"/>
+    <path d="M1 9 L16 16 L16 33 L1 26 Z" fill="#0d0d0d"/>
+    <path d="M16 16 L31 9 L31 26 L16 33 Z" fill="#1c1c1c"/>
+    <path d="M1 12.4 L16 19.4 L16 21.8 L1 14.8 Z" fill="#c8962c"/>
+    <path d="M16 19.4 L31 12.4 L31 14.8 L16 21.8 Z" fill="#e0b34a"/>
+    <path d="M20 24.2 L23.6 22.5 L23.6 28.4 L20 30.1 Z" fill="#e0b34a"/>
+  </g>`;
+// compass geometry: centre, bezel, tick ring, letters, Kaaba badge on the rim
+const CG = { x: 150, y: 160, R: 134, tick: 128, lbl: 94, badge: 117 };
+let shownHead = null, qAligned = false, compRaf = 0;
+const turnOf = (qb, h) => ((qb - h + 540) % 360) - 180;          // + means the qibla is to the right
+const degTxt = d => '⁦' + d + '°⁩';                       // keep "23°" in order inside Arabic text
+function qiblaStatus(qb, h) {
+  const d = turnOf(qb, h);
+  return Math.abs(d) < 5 ? t('facing') : t(d > 0 ? 'turnR' : 'turnL', { d: degTxt(Math.round(Math.abs(d))) });
+}
 function compassSvg(qb) {
-  const h = heading == null ? 0 : heading;
+  const h = shownHead == null ? 0 : shownHead, { x, y } = CG, rot = a => `rotate(${a} ${x} ${y})`;
   let ticks = '';
-  for (let a = 0; a < 360; a += 15) {
-    const big = a % 90 === 0, r1 = big ? 78 : 84;
-    ticks += `<line x1="100" y1="${100 - r1}" x2="100" y2="12" transform="rotate(${a} 100 100)" stroke="var(--ink-soft)" stroke-width="${big ? 2.4 : 1.2}"/>`;
+  for (let a = 0; a < 360; a += 5) {
+    const card = a % 90 === 0, major = a % 30 === 0, len = card ? 14 : major ? 10 : 5;
+    ticks += `<line x1="${x}" y1="${y - CG.tick}" x2="${x}" y2="${y - CG.tick + len}" transform="${rot(a)}" stroke="var(${card ? '--ink' : '--ink-soft'})" stroke-width="${card ? 3 : major ? 2 : 1}" opacity="${major ? 1 : 0.5}"/>`;
   }
-  const lbl = ['N', 'E', 'S', 'W'].map((s, i) => `<text x="100" y="40" transform="rotate(${i * 90} 100 100)" text-anchor="middle" font-size="15" font-weight="700" fill="${i === 0 ? 'var(--haml)' : 'var(--ink)'}" font-family="var(--font-ui)">${s}</text>`).join('');
-  const facing = heading != null && Math.abs(((qb - h + 540) % 360) - 180) < 5;
-  return `<svg viewBox="0 0 200 200" role="img" aria-label="${esc(t('qiblaDeg', { d: Math.round(qb) }))}">
-    <circle cx="100" cy="100" r="94" fill="var(--panel-2)" stroke="${facing ? 'var(--accent)' : 'var(--rule)'}" stroke-width="${facing ? 4 : 1.5}"/>
-    <g id="dial" style="transform:rotate(${-h}deg);transform-origin:100px 100px;transition:transform .25s linear">${ticks}${lbl}
-      <g transform="rotate(${qb} 100 100)"><path d="M100 22 L111 52 L100 46 L89 52 Z" fill="var(--accent)"/><rect x="93" y="54" width="14" height="12" rx="2" fill="var(--ink)"/></g>
-      <line x1="100" y1="100" x2="100" y2="58" stroke="var(--accent)" stroke-width="3" transform="rotate(${qb} 100 100)" stroke-linecap="round"/>
+  const lbl = t('cardinals').map((c, i) => `<text x="${x}" y="${y - CG.lbl}" transform="${rot(i * 90)}" text-anchor="middle" dominant-baseline="central" font-size="19" font-weight="700" fill="${i === 0 ? 'var(--haml)' : 'var(--ink)'}" font-family="var(--font-ui)">${c}</text>`).join('');
+  return `<svg viewBox="0 0 300 310" aria-hidden="true">
+    <circle class="ring-glow" cx="${x}" cy="${y}" r="${CG.R}" fill="none" stroke="var(--accent)" stroke-width="12" opacity="0"/>
+    <circle class="ring" cx="${x}" cy="${y}" r="${CG.R}" fill="var(--panel-2)" stroke="var(--rule)" stroke-width="2"/>
+    <circle cx="${x}" cy="${y}" r="66" fill="none" stroke="var(--rule)" stroke-width="1" stroke-dasharray="2 5"/>
+    <g id="dial" transform="${rot(-h)}">${ticks}${lbl}</g>
+    <g id="qgrp" transform="${rot(qb - h)}">
+      <line x1="${x}" y1="${y - 13}" x2="${x}" y2="${y - 84}" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+      <path d="M${x} ${y - 95} L${x + 8} ${y - 81} L${x - 8} ${y - 81} Z" fill="var(--accent)"/>
+      <g id="kbadge" transform="translate(${x} ${y - CG.badge}) rotate(${-(qb - h)})">${KAABA_ICON}</g>
     </g>
-    <path d="M100 4 L106 16 L94 16 Z" fill="var(--ink)"/>
-    <circle cx="100" cy="100" r="5" fill="var(--ink)"/>
+    <path class="mark" d="M${x} 20 L${x - 10} 3 L${x + 10} 3 Z" fill="var(--ink)"/>
+    <circle cx="${x}" cy="${y}" r="11" fill="var(--panel)" stroke="var(--rule)" stroke-width="2"/>
+    <circle class="hub" cx="${x}" cy="${y}" r="4.5" fill="var(--ink)"/>
   </svg>`;
 }
+// Smooth, unwrapped rotation each frame while the compass runs on the prayer tab
+function compassFrame() {
+  const c = $('compass');
+  if (!c || S.tab !== 'prayer' || heading == null) { compRaf = 0; return; }
+  shownHead = shownHead == null ? heading : (shownHead + 0.22 * turnOf(heading, shownHead) + 360) % 360;
+  const qb = +c.dataset.qb, rel = qb - shownHead;
+  c.querySelector('#dial').setAttribute('transform', `rotate(${-shownHead} ${CG.x} ${CG.y})`);
+  c.querySelector('#qgrp').setAttribute('transform', `rotate(${rel} ${CG.x} ${CG.y})`);
+  c.querySelector('#kbadge').setAttribute('transform', `translate(${CG.x} ${CG.y - CG.badge}) rotate(${-rel})`);
+  const aligned = Math.abs(turnOf(qb, shownHead)) < 5;
+  c.classList.toggle('aligned', aligned);
+  if (aligned && !qAligned && navigator.vibrate) navigator.vibrate(40);
+  qAligned = aligned;
+  const txt = $('qibla-txt'); if (txt) txt.textContent = qiblaStatus(qb, shownHead);
+  compRaf = requestAnimationFrame(compassFrame);
+}
+function kickCompass() { if (compassOn && heading != null && !compRaf) compRaf = requestAnimationFrame(compassFrame); }
 function startCompass() {
   const DOE = window.DeviceOrientationEvent;
   if (!DOE) { toast(t('compassNo')); return; }
@@ -694,32 +740,24 @@ function startCompass() {
     compassOn = true;
     window.addEventListener('deviceorientationabsolute', onOri, true);
     window.addEventListener('deviceorientation', onOri, true);
-    setTimeout(() => { if (heading == null) toast(t('compassNo')); }, 2500);
+    setTimeout(() => { if (heading == null) { compassOn = false; toast(t('compassNo')); } }, 2500);
   };
   try {
     if (typeof DOE.requestPermission === 'function') {
-      DOE.requestPermission().then(r => (r === 'granted' ? go() : toast(t('compassNo')))).catch(() => toast(t('compassNo')));
+      // iOS asks the user here; some Chrome builds also expose it. Listen either way: no readings within 2.5 s means no compass.
+      DOE.requestPermission().then(go, go);
     } else go();
   } catch (e) { toast(t('compassNo')); }
 }
-let oriFrame = 0;
 function onOri(e) {
   let h = null;
   if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
   else if (e.absolute && typeof e.alpha === 'number') h = (360 - e.alpha) % 360;
   if (h == null) return;
+  const first = heading == null;
   heading = h;
-  if (oriFrame) return;
-  oriFrame = requestAnimationFrame(() => {
-    oriFrame = 0;
-    const c = $('compass');
-    if (c && S.tab === 'prayer') {
-      const qb = +c.dataset.qb;
-      c.innerHTML = compassSvg(qb);
-      const facing = Math.abs(((qb - heading + 540) % 360) - 180) < 5;
-      $('qibla-txt').textContent = facing ? t('facing') : t('qiblaDeg', { d: Math.round(qb) });
-    }
-  });
+  if (first && S.tab === 'prayer') render();   // swaps the start button for live turn guidance
+  kickCompass();
 }
 
 /* ================= Tools: position, converter, marks, trolling ================= */

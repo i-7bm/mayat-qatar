@@ -173,8 +173,17 @@ main { padding-block: 14px 8px; display: flex; flex-direction: column; gap: 12px
 .prow:first-child { border-top: 0; }
 .prow b { font-family: var(--font-num); font-size: 26px; }
 .prow.next { color: var(--accent-text); }
-.compass { position: relative; width: min(260px, 70vw); aspect-ratio: 1; margin: 6px auto 0; }
-.compass svg { width: 100%; height: 100%; }
+.compass { position: relative; width: min(300px, 82vw); margin: 10px auto 0; }
+.compass svg { display: block; width: 100%; height: auto; }
+.compass .ring, .compass .mark, .compass .hub, .compass .ring-glow { transition: stroke .25s, fill .25s, opacity .25s, stroke-width .25s; }
+.compass.aligned .ring { stroke: var(--accent); stroke-width: 4; }
+.compass.aligned .ring-glow { opacity: .28; }
+.compass.aligned .mark, .compass.aligned .hub { fill: var(--accent); }
+.qibla-read { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin-top: 6px; }
+.qibla-read b { font-family: var(--font-num); font-size: 40px; line-height: 1; }
+.qibla-read span { font-size: 13px; color: var(--ink-soft); }
+.qibla-status { text-align: center; margin: 6px 0 10px; font-weight: 700; font-size: 17px; color: var(--ink); min-height: 1.5em; }
+.compass.aligned ~ .qibla-status { color: var(--accent-text); }
 
 /* Tools */
 .seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 3px; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); }
