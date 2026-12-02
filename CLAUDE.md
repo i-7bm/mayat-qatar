@@ -14,7 +14,8 @@ The owner (H) prefers short replies in Gulf Arabic.
 ## Layout
 
 - `src/core.js`: tide engine (`tideAt`, `tideExtremes`, `tideRange`), Qatar time helpers, prayer times (`qatarPrayer`, `prayerTimes`, `QCH`), moon, Hijri, haml/fasad, bearings, and coordinate parsing and formatting. No DOM, so Node can test it.
-- `src/app.js`: UI. Strings live in `STR.ar` and `STR.en`. Holds the tabs (today, tides, weather, prayer, tools), the tide scrubber (`scrubHtml` / `mountScrub`), weather, compass, GPS, converter, marks, trolling calculator and settings. Stations are injected at `/*@STATIONS@*/[]`.
+- `src/app.js`: UI. Strings live in `STR.ar` and `STR.en`. Holds the tabs (today, tides, weather, prayer, tools), the tide scrubber (`scrubHtml` / `mountScrub`), weather, qibla compass, GPS, converter, marks, trolling calculator and settings. Stations are injected at `/*@STATIONS@*/[]`.
+- Trolling calculator: the code between `/* CALC-START */` and `/* CALC-END */` in `src/app.js` is copied verbatim (minus 2 spaces of indent) from `index.html` in H's repo i-7bm/trolling. To take a newer version ("take the last update for trolling"), replace that block whole, keep app-only additions (such as `sizeNounAr`) below it, and port any changes to how rods are stored or shown into `trState` / `updateRod`. Last synced with i-7bm/trolling 7d5839e (chart meter numbers in m mode, feet numbers in ft mode).
 - `src/template.html`: CSS (themes via CSS variables) and the page shell, with build placeholders.
 - `src/sw.js`: offline cache. Cache-first for the app and fonts; weather always goes to the network.
 - `data/stations.json`: ports with relative harmonic constants (M2 S2 N2 K2 K1 O1 P1 Q1 M4 MS4, amplitude relative to the largest, phase in degrees). `hm: [a, b]` gives metres ≈ a·h + b above chart datum. Abu Samra has no `hm`, so its level shows as a % of the range. `note` is an i18n key for ports marked approximate.

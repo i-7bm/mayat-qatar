@@ -1,7 +1,7 @@
 {
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
-const VERSION = '1.4';
+const VERSION = '1.5';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx2:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -58,7 +58,7 @@ const STR = {
     nextFrom: 'الوقفة الجاية بعد {d}: {k} الساعة {t}', heightsNote: 'الارتفاعات تقريبية، فوق صفر الخريطة.',
     tr: { live: 'طعم حي', hammour: 'هامور', spoon: 'كنعد', line: 'الخيط', depth: 'العمق', speed: 'سرعة الجدول',
       rod: 'سنارة {n}', addRod: '+ سنارة', hint: 'اكتب العمق يطلع لك الخيط، أو اكتب الخيط يطلع لك العمق.',
-      foot: 'الأعماق محسوبة بين صفوف الجدول وتصح على سرعة الجدول فقط. اللون = 10 م من الخيط الملوّن. بيانات الجداول: @alrashed_trolling' }
+      foot: 'النتائج من أرقام الجدول نفسه: أمتاره لما تختار م وأقدامه لما تختار قدم، ومحسوبة بين الصفوف، وتصح على سرعة الجدول بس. اللون = 10 م من الخيط الملوّن. في جدول الطعم الحي غلطتين مطبوعة صحّحناها: بلد 8 على 30 م عمقه 6.9 م (22.5 قدم، مطبوع 9 م)، وبلد 16 على 110 م عمقه 53.6 م (176 قدم، مطبوع 41 م). بيانات الجداول: @alrashed_trolling' }
   },
   en: {
     app: 'Qatar Tides', sub: 'Tides, waqfa and haml · Qatar time',
@@ -109,7 +109,7 @@ const STR = {
     nextFrom: 'Next waqfa in {d}: {k} at {t}', heightsNote: 'Heights are approximate, above chart datum.',
     tr: { live: 'Live bait', hammour: 'Hammour', spoon: 'King fish', line: 'Line', depth: 'Depth', speed: 'Chart speed',
       rod: 'Rod {n}', addRod: '+ Add rod', hint: 'Type the depth to get the line, or type the line to get the depth.',
-      foot: 'Depths are worked out between the chart rows and hold only at the chart speed. 1 color = 10 m of metered line. Chart data: @alrashed_trolling' }
+      foot: "Results use the chart's own numbers: its meters in m mode and its feet in ft mode, worked out between rows. They hold only at the chart speed. 1 color = 10 m of metered line. Two misprints on the Live Bait chart are corrected: lead 8 at 30 m is 6.9 m (22.5 ft, printed 9 m) and lead 16 at 110 m is 53.6 m (176 ft, printed 41 m). Chart data: @alrashed_trolling" }
   }
 };
 const MONTHS = {
@@ -872,85 +872,267 @@ function marksHtml() {
     ${!gps ? `<div class="btns" style="margin-top:0"><button type="button" class="btn" data-act="gps">${I.pin}${esc(t('locate'))}</button></div>` : ''}`;
 }
 
-/* --- Trolling calculator (logic and chart data from i-7bm/trolling) --- */
+/* --- Trolling calculator ---
+   Everything between CALC-START and CALC-END is copied verbatim (minus 2 spaces of indent) from i-7bm/trolling
+   index.html. To take a newer version, replace that block whole; keep app-only additions below it. */
 /* CALC-START */
-const FT = 0.3048;
+const FT = 0.3048; // metres in one foot
+
+// Depth at each line-out row (m) exactly as printed on the charts:
+// `ft` = the feet numbers, `m` = the meter numbers. Columns follow `sizes`.
 const METHODS = {
-  live: { species: 'King Mackerel', speciesAr: 'كنعد', method: 'Live bait', methodAr: 'طعم حي', speedKmh: '1.5–4.5', speedKn: '0.8–2.4',
-    sizeLabel: 'Lead weight', sizeLabelAr: 'بلد', sizeNoun: 'Lead', sizeNounAr: 'بلد',
-    sizes: [4, 6, 8, 10, 12, 14, 16], rows: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130],
-    ft: [[5.5, 6, 7.5, 8.5, 11, 13.5, 16], [11, 12, 15, 17, 22, 27, 32], [16.5, 18, 22.5, 25.5, 33, 40.5, 48], [22, 24, 30, 34, 44, 54, 64], [27, 30, 37.5, 42.5, 55, 67.5, 80], [33, 36, 45, 51, 66, 81, 96], [38.5, 42, 52.5, 59.5, 77, 94.5, 112], [44, 48, 60, 68, 88, 108, 128], [49.5, 54, 67.5, 76.5, 99, 121.5, 144], [55, 60, 75, 85, 110, 135, 160], [60.5, 66, 82.5, 93.5, 121, 148.5, 176], [66, 72, 90, 102, 132, 162, 192], [71.5, 78, 97.5, 110.5, 143, 175.5, 208]] },
-  hammour: { species: 'Hammour', speciesAr: 'هامور', method: 'Yo-Zuri board lures', methodAr: 'بورد', speedKmh: '6–7', speedKn: '3.2–3.8',
-    sizeLabel: 'Board size', sizeLabelAr: 'بورد', sizeNoun: 'Board', sizeNounAr: 'بورد',
-    sizes: [9, 10, 11, 12], rows: [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70],
-    ft: [[15, 19, 18, 20], [24, 25, 24, 27], [29, 32, 31, 36], [32, 38, 33, 42], [37, 41, 41, 48], [39, 46, 43, 53], [40, 48, 48, 55], [41.5, 51, 52, 59], [43, 54, 53, 63], [43.5, 56, 55, 63.5], [44, 58, 58, 64], [44.5, 59, 61, 68], [45, 60, 64, 72]] },
-  spoon: { species: 'King Mackerel', speciesAr: 'كنعد', method: 'Yo-Zuri board spoon', methodAr: 'بورد سبون', speedKmh: '11–12', speedKn: '5.9–6.5',
-    sizeLabel: 'Board size', sizeLabelAr: 'بورد', sizeNoun: 'Board', sizeNounAr: 'بورد',
-    sizes: [6, 7, 8, 9, 10, 11, 12], rows: [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70],
-    ft: [[12, 12, 15, 16, 18, 20, 21], [15, 17, 20, 23, 25, 27, 28], [18, 22, 26, 30, 32, 35, 39], [20, 24, 30, 35, 40, 41, 45], [23, 27, 35, 40, 45, 48, 51], [24.5, 28, 37, 43, 49, 52, 55], [25, 31, 40, 47, 54, 55, 62], [26.5, 33, 42, 49, 56, 59, 69], [28, 35, 44, 54, 62, 62, 72], [29, 37, 46, 56, 64, 67, 77], [30, 39, 47, 58, 66, 70, 79], [31, 40, 49, 60, 70, 72, 83], [32, 42, 51, 64, 73, 76, 87]] }
+  live: {
+    species: 'King Mackerel', speciesAr: 'كنعد',
+    method: 'Live bait', methodAr: 'طعم حي',
+    speedKmh: '1.5–4.5', speedKn: '0.8–2.4',
+    sizeLabel: 'Lead weight', sizeLabelAr: 'بلد', sizeNoun: 'Lead',
+    sizes: [4, 6, 8, 10, 12, 14, 16],
+    rows: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130],
+    ft: [
+      [5.5, 6, 7.5, 8.5, 11, 13.5, 16],
+      [11, 12, 15, 17, 22, 27, 32],
+      [16.5, 18, 22.5, 25.5, 33, 40.5, 48],
+      [22, 24, 30, 34, 44, 54, 64],
+      [27, 30, 37.5, 42.5, 55, 67.5, 80],
+      [33, 36, 45, 51, 66, 81, 96],
+      [38.5, 42, 52.5, 59.5, 77, 94.5, 112],
+      [44, 48, 60, 68, 88, 108, 128],
+      [49.5, 54, 67.5, 76.5, 99, 121.5, 144],
+      [55, 60, 75, 85, 110, 135, 160],
+      [60.5, 66, 82.5, 93.5, 121, 148.5, 176],
+      [66, 72, 90, 102, 132, 162, 192],
+      [71.5, 78, 97.5, 110.5, 143, 175.5, 208]
+    ],
+    m: [
+      [1.6, 1.8, 2.3, 2.5, 3, 4, 5],
+      [3, 3.5, 4.5, 5, 7, 9, 10],
+      [5, 5.5, 6.9, 8, 10.5, 12.5, 14.5],     // lead 8 is misprinted 9 m; 22.5 ft = 6.9 m
+      [6.7, 7, 10, 10.5, 13.5, 16.5, 19.5],
+      [8, 9, 11.5, 13, 16.5, 20.5, 24.5],
+      [10, 11, 13, 15.5, 20, 24.5, 29],
+      [12, 13, 16, 18, 23.5, 29, 34],
+      [13.5, 14.5, 18, 21, 27, 33, 39],
+      [15, 16.5, 20.5, 23, 30, 37, 44],
+      [17, 18, 23, 26, 33.5, 41, 49],
+      [18.5, 20, 25, 28.5, 37, 45, 53.6],     // lead 16 is misprinted 41 m; 176 ft = 53.6 m
+      [20, 22, 27.5, 31, 40, 49, 58.5],
+      [22, 24, 30, 33.5, 43.5, 53.5, 63]
+    ]
+  },
+  hammour: {
+    species: 'Hammour', speciesAr: 'هامور',
+    method: 'Yo-Zuri board lures', methodAr: 'بورد',
+    speedKmh: '6–7', speedKn: '3.2–3.8',
+    sizeLabel: 'Board size', sizeLabelAr: 'بورد', sizeNoun: 'Board',
+    sizes: [9, 10, 11, 12],
+    rows: [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70],
+    ft: [
+      [15, 19, 18, 20],
+      [24, 25, 24, 27],
+      [29, 32, 31, 36],
+      [32, 38, 33, 42],
+      [37, 41, 41, 48],
+      [39, 46, 43, 53],
+      [40, 48, 48, 55],
+      [41.5, 51, 52, 59],
+      [43, 54, 53, 63],
+      [43.5, 56, 55, 63.5],
+      [44, 58, 58, 64],
+      [44.5, 59, 61, 68],
+      [45, 60, 64, 72]
+    ],
+    m: [
+      [4.5, 5.5, 5.5, 6],
+      [7.3, 7.6, 7.3, 8.2],
+      [8.8, 9.8, 9.4, 11],
+      [9.7, 11.6, 10, 12.8],
+      [11.3, 12.5, 12.5, 14.6],
+      [11.9, 14, 13.1, 15.2],
+      [12.2, 14.6, 14.6, 16.8],
+      [12.7, 15.5, 15.8, 18],
+      [13.1, 16.5, 16.2, 19.2],
+      [13.2, 17.1, 17, 19.4],
+      [13.4, 17.7, 17.7, 20],
+      [13.7, 18, 18.6, 20.7],                 // board 12 is hidden on the source image; 68 ft = 20.7 m
+      [13.8, 18.3, 19.5, 23]
+    ]
+  },
+  spoon: {
+    species: 'King Mackerel', speciesAr: 'كنعد',
+    method: 'Yo-Zuri board spoon', methodAr: 'بورد سبون',
+    speedKmh: '11–12', speedKn: '5.9–6.5',
+    sizeLabel: 'Board size', sizeLabelAr: 'بورد', sizeNoun: 'Board',
+    sizes: [6, 7, 8, 9, 10, 11, 12],
+    rows: [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70],
+    ft: [
+      [12, 12, 15, 16, 18, 20, 21],
+      [15, 17, 20, 23, 25, 27, 28],
+      [18, 22, 26, 30, 32, 35, 39],
+      [20, 24, 30, 35, 40, 41, 45],
+      [23, 27, 35, 40, 45, 48, 51],
+      [24.5, 28, 37, 43, 49, 52, 55],
+      [25, 31, 40, 47, 54, 55, 62],
+      [26.5, 33, 42, 49, 56, 59, 69],
+      [28, 35, 44, 54, 62, 62, 72],
+      [29, 37, 46, 56, 64, 67, 77],
+      [30, 39, 47, 58, 66, 70, 79],
+      [31, 40, 49, 60, 70, 72, 83],
+      [32, 42, 51, 64, 73, 76, 87]
+    ],
+    m: [
+      [4, 4, 5, 5.5, 6, 6.5, 7],
+      [5, 5.5, 6.5, 7.5, 8, 9, 9.5],
+      [6, 7, 8.5, 10, 10.5, 11.5, 13],
+      [6.5, 8, 10, 11.5, 13, 13.5, 14.5],
+      [7.5, 9, 11.5, 13, 14.5, 15.5, 16.5],
+      [8, 9.5, 12, 14, 16, 17, 17.5],
+      [8, 10, 13, 15, 17.5, 17.5, 20.5],
+      [8.5, 11, 14, 16, 18, 19.5, 22.5],
+      [9.5, 11.5, 14.5, 17.5, 20.5, 20.5, 23.5],
+      [10, 12, 15, 18, 21, 22, 25.5],
+      [10, 13, 15, 19, 21.5, 23, 26],
+      [10, 13, 16, 19.5, 23, 23.5, 27],
+      [10.5, 14, 16.5, 21, 24, 25, 28.5]
+    ]
+  }
 };
-const AR_COLORS = ['', 'لون', 'لونين', 'ثلاثة ألوان', 'أربعة ألوان', 'خمسة ألوان', 'ستة ألوان', 'سبعة ألوان', 'ثمانية ألوان', 'تسعة ألوان', 'عشرة ألوان', 'أحد عشر لون', 'اثنا عشر لون', 'ثلاثة عشر لون'];
-function column(m, size) { const j = m.sizes.indexOf(size); return [0].concat(m.ft.map(row => row[j])); }
-function lineForDepth(m, size, targetFt) {
-  if (!(targetFt > 0)) return null;
-  const L = [0].concat(m.rows), D = column(m, size);
-  if (targetFt > D[D.length - 1] + 1e-9) return { over: true };
-  for (let i = 0; i < D.length - 1; i++) if (targetFt <= D[i + 1] + 1e-9) { const f = (targetFt - D[i]) / (D[i + 1] - D[i]); return { line: L[i] + f * (L[i + 1] - L[i]) }; }
+
+const AR_COLORS = ['', 'لون', 'لونين', 'ثلاثة ألوان', 'أربعة ألوان', 'خمسة ألوان', 'ستة ألوان', 'سبعة ألوان',
+  'ثمانية ألوان', 'تسعة ألوان', 'عشرة ألوان', 'أحد عشر لون', 'اثنا عشر لون', 'ثلاثة عشر لون'];
+
+// Depth column for one board/lead in 'm' or 'ft', with 0 m line = 0 depth in front.
+function column(m, size, unit) {
+  const j = m.sizes.indexOf(size);
+  const table = unit === 'ft' ? m.ft : m.m;
+  return [0].concat(table.map(row => row[j]));
+}
+
+function otherUnit(unit) { return unit === 'ft' ? 'm' : 'ft'; }
+
+// Target depth -> line out (m), linear between chart rows.
+// Where the chart repeats a depth on several rows, the shortest line wins.
+function lineForDepth(m, size, target, unit) {
+  if (!(target > 0)) return null;
+  const L = [0].concat(m.rows);
+  const D = column(m, size, unit);
+  if (target > D[D.length - 1] + 1e-9) return { over: true };
+  for (let i = 0; i < D.length - 1; i++) {
+    if (target <= D[i + 1] + 1e-9) {
+      const span = D[i + 1] - D[i];
+      const t = span > 0 ? Math.min(1, Math.max(0, (target - D[i]) / span)) : 1;
+      return { line: L[i] + t * (L[i + 1] - L[i]) };
+    }
+  }
   return { over: true };
 }
-function depthForLine(m, size, lineM) {
+
+// Line out (m) -> depth in 'm' or 'ft', linear between chart rows.
+function depthForLine(m, size, lineM, unit) {
   if (!(lineM > 0)) return null;
-  const L = [0].concat(m.rows), D = column(m, size);
+  const L = [0].concat(m.rows);
+  const D = column(m, size, unit);
   if (lineM > L[L.length - 1] + 1e-9) return { over: true };
-  for (let i = 0; i < L.length - 1; i++) if (lineM <= L[i + 1] + 1e-9) { const f = (lineM - L[i]) / (L[i + 1] - L[i]); return { ft: D[i] + f * (D[i + 1] - D[i]) }; }
+  for (let i = 0; i < L.length - 1; i++) {
+    if (lineM <= L[i + 1] + 1e-9) {
+      const t = Math.min(1, (lineM - L[i]) / (L[i + 1] - L[i]));
+      return { depth: D[i] + t * (D[i + 1] - D[i]) };
+    }
+  }
   return { over: true };
 }
-function solve(m, rod) {
+
+// One rod: whichever field was typed last drives the other. Depths are in `unit`,
+// read from that unit's own chart numbers; `other` is the chart's depth in the other unit.
+function solve(m, rod, unit) {
   const maxRow = m.rows[m.rows.length - 1];
   if (rod.driver === 'line') {
-    const r = depthForLine(m, rod.size, rod.lineM);
+    const r = depthForLine(m, rod.size, rod.lineM, unit);
     if (!r) return { kind: 'empty' };
     if (r.over) return { kind: 'too-long', maxRow };
-    return { kind: 'ok', line: rod.lineM, depthM: r.ft * FT };
+    const o = depthForLine(m, rod.size, rod.lineM, otherUnit(unit));
+    return { kind: 'ok', line: rod.lineM, depth: r.depth, other: o.depth };
   }
-  const targetFt = rod.depthM / FT, r = lineForDepth(m, rod.size, targetFt);
+  const r = lineForDepth(m, rod.size, rod.depth, unit);
   if (!r) return { kind: 'empty' };
   if (r.over) {
     let sug = null;
-    for (const s of m.sizes) { const rr = lineForDepth(m, s, targetFt); if (rr && !rr.over) { sug = { size: s, line: rr.line }; break; } }
-    const col = column(m, rod.size);
-    return { kind: 'too-deep', maxFt: col[col.length - 1], maxRow, sug };
+    for (const s of m.sizes) {
+      const rr = lineForDepth(m, s, rod.depth, unit);
+      if (rr && !rr.over) { sug = { size: s, line: rr.line }; break; }
+    }
+    const col = column(m, rod.size, unit);
+    return { kind: 'too-deep', max: col[col.length - 1], maxRow, sug };
   }
-  return { kind: 'ok', line: r.line, depthM: rod.depthM };
+  const o = depthForLine(m, rod.size, r.line, otherUnit(unit));
+  return { kind: 'ok', line: r.line, depth: rod.depth, other: o.depth };
 }
+
 function round1(x) { return Math.round(x * 10) / 10; }
 function trim1(x) { const r = round1(x); return Number.isInteger(r) ? String(r) : r.toFixed(1); }
-function floor1(x) { const r = Math.floor(x * 10 + 1e-6) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); }
-function splitColors(meters) { const total = round1(meters), c = Math.floor(total / 10 + 1e-9); return { c, e: round1(total - c * 10) }; }
-function colorsEn(meters) { const { c, e } = splitColors(meters); if (c === 0) return trim1(e) + ' m · less than 1 color'; const w = c === 1 ? '1 color' : c + ' colors'; return e > 0 ? w + ' + ' + trim1(e) + ' m' : w; }
-function colorsAr(meters) { const { c, e } = splitColors(meters); if (c === 0) return trim1(e) + ' م · أقل من لون'; const n = AR_COLORS[c] || (c + ' ألوان'); return e > 0 ? n + ' + ' + trim1(e) + ' م' : n; }
+function fixed1(x) { return round1(x).toFixed(1); }
+function round4(x) { return Math.round(x * 1e4) / 1e4; }
+
+function splitColors(meters) {
+  const total = round1(meters);
+  const c = Math.floor(total / 10 + 1e-9);
+  return { c, e: round1(total - c * 10) };
+}
+function colorsEn(meters) {
+  const { c, e } = splitColors(meters);
+  if (c === 0) return trim1(e) + ' m · less than 1 color';
+  const words = c === 1 ? '1 color' : c + ' colors';
+  return e > 0 ? words + ' + ' + trim1(e) + ' m' : words;
+}
+function colorsAr(meters) {
+  const { c, e } = splitColors(meters);
+  if (c === 0) return trim1(e) + ' م · أقل من لون';
+  const name = AR_COLORS[c] || (c + ' ألوان');
+  return e > 0 ? name + ' + ' + trim1(e) + ' م' : name;
+}
+
+// Accepts 6.5, 6,5 and Arabic-Indic digits from an Arabic keyboard.
 function parseNum(s) {
   if (s == null) return null;
-  const v0 = String(s).trim().replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, ch => String(ch.charCodeAt(0) - 0x06F0)).replace(/[٫,،]/g, '.');
-  if (v0 === '' || v0 === '.') return null;
-  const v = parseFloat(v0);
+  const t = String(s).trim()
+    .replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, ch => String(ch.charCodeAt(0) - 0x06F0))
+    .replace(/[٫,،]/g, '.');
+  if (t === '' || t === '.') return null;
+  const v = parseFloat(t);
   return Number.isFinite(v) ? v : null;
 }
 /* CALC-END */
+// app-only additions to the upstream chart data
+METHODS.live.sizeNounAr = 'بلد'; METHODS.hammour.sizeNounAr = 'بورد'; METHODS.spoon.sizeNounAr = 'بورد';
 const TR_ORDER = ['spoon', 'hammour', 'live'], MAX_RODS = 4;
 function trState() {
   const tr = S.troll;
   if (!TR_ORDER.includes(tr.tab)) tr.tab = 'spoon';
   if (tr.depthUnit !== 'ft') tr.depthUnit = 'm';
   if (!tr.rods || typeof tr.rods !== 'object') tr.rods = {};
-  const defs = { live: [{ size: 8, driver: 'depth', depthM: 10, lineM: null }], hammour: [{ size: 10, driver: 'depth', depthM: 15, lineM: null }], spoon: [{ size: 6, driver: 'depth', depthM: 6, lineM: null }, { size: 9, driver: 'line', depthM: null, lineM: 30 }] };
+  const defs = { live: [{ size: 8, driver: 'depth', depth: 10, lineM: null }], hammour: [{ size: 10, driver: 'depth', depth: 15, lineM: null }], spoon: [{ size: 6, driver: 'depth', depth: 6, lineM: null }, { size: 9, driver: 'line', depth: null, lineM: 30 }] };
+  const num = v => Number.isFinite(v) ? v : null;
+  // v1.4 and earlier kept depths in metres (depthM); now a depth is kept in the unit on screen, as upstream does
+  const oldDepth = v => v == null ? null : round4(tr.depthUnit === 'ft' ? v / FT : v);
   for (const k of TR_ORDER) {
     const m = METHODS[k];
     const list = Array.isArray(tr.rods[k]) ? tr.rods[k].filter(r => r && typeof r === 'object').slice(0, MAX_RODS) : [];
     tr.rods[k] = (list.length ? list : defs[k]).map(r => ({ size: m.sizes.includes(r.size) ? r.size : m.sizes[0], driver: r.driver === 'line' ? 'line' : 'depth',
-      depthM: Number.isFinite(r.depthM) ? r.depthM : null, lineM: Number.isFinite(r.lineM) ? r.lineM : null }));
+      depth: 'depth' in r ? num(r.depth) : oldDepth(num(r.depthM)), lineM: num(r.lineM) }));
   }
   return tr;
+}
+// Switching m/ft keeps every rod's line where it is and shows the chart's own depth in the new unit (as upstream)
+function convertDepths(from, to) {
+  for (const k of TR_ORDER) {
+    const m = METHODS[k];
+    S.troll.rods[k].forEach(rod => {
+      if (rod.driver !== 'depth' || !(rod.depth > 0)) return;
+      const r = lineForDepth(m, rod.size, rod.depth, from);
+      const d = r && !r.over ? depthForLine(m, rod.size, r.line, to) : null;
+      rod.depth = round4(d && !d.over ? d.depth : (to === 'ft' ? rod.depth / FT : rod.depth * FT));
+    });
+  }
 }
 function trollHtml() {
   const tr = trState(), m = METHODS[tr.tab], ar = S.lang === 'ar';
@@ -959,8 +1141,8 @@ function trollHtml() {
   return `<section class="card">
     <div class="opt" role="group">${tabs}</div>
     <div class="row" style="margin-top:12px;align-items:flex-end">
-      <div><b style="font-size:18px">${esc(ar ? m.speciesAr + ' – ' + m.methodAr : m.species + ' – ' + m.method)}</b><div class="small muted">${esc(t('tr.speed'))}: ${ar ? `${m.speedKmh} كم/س ≈ ${m.speedKn} عقدة` : `<span class="ltr">${m.speedKmh} km/h ≈ ${m.speedKn} kn</span>`}</div></div>
-      <div class="opt" role="group" style="margin:0"><button type="button" data-du="m" aria-pressed="${tr.depthUnit === 'm'}">${ar ? 'م' : 'm'}</button><button type="button" data-du="ft" aria-pressed="${tr.depthUnit === 'ft'}">${ar ? 'قدم' : 'ft'}</button></div>
+      <div><b style="font-size:18px">${esc(ar ? m.speciesAr + ' – ' + m.methodAr : m.species + ' – ' + m.method)}</b><div class="small muted">${esc(t('tr.speed'))}: ${ar ? `<span class="ltr">${m.speedKmh}</span> كم/س ≈ <span class="ltr">${m.speedKn}</span> عقدة` : `<span class="ltr">${m.speedKmh} km/h ≈ ${m.speedKn} kn</span>`}</div></div>
+      <div class="opt" role="group" style="margin:0;flex:none;flex-wrap:nowrap"><button type="button" data-du="m" aria-pressed="${tr.depthUnit === 'm'}">${ar ? 'م' : 'm'}</button><button type="button" data-du="ft" aria-pressed="${tr.depthUnit === 'ft'}">${ar ? 'قدم' : 'ft'}</button></div>
     </div>
     <p class="small muted" style="margin:10px 0 0">${esc(t('tr.hint'))}</p>
   </section>
@@ -986,30 +1168,30 @@ function updateRod(i, typing) {
   const tr = S.troll, m = METHODS[tr.tab], rod = tr.rods[tr.tab][i];
   const card = document.querySelector(`#rods [data-rod="${i}"].card`);
   if (!card || !rod) return;
-  const ar = S.lang === 'ar', res = solve(m, rod), ok = res.kind === 'ok', lineDrv = rod.driver === 'line';
-  const toU = v => tr.depthUnit === 'ft' ? v / FT : v;
+  const unit = tr.depthUnit, ar = S.lang === 'ar', res = solve(m, rod, unit), ok = res.kind === 'ok', lineDrv = rod.driver === 'line';
+  const uLbl = u => ar ? (u === 'ft' ? 'قدم' : 'م') : u;
   card.querySelector('[data-f="line"]').classList.toggle('res', !lineDrv && ok);
   card.querySelector('[data-f="depth"]').classList.toggle('res', lineDrv && ok);
   const lineShown = lineDrv ? (rod.lineM > 0 ? rod.lineM : null) : (ok ? Math.max(1, Math.round(res.line)) : null);
-  const depthShown = lineDrv ? (ok ? res.depthM : null) : (rod.depthM > 0 ? rod.depthM : null);
+
   const li = card.querySelector('[data-in="line"]'), di = card.querySelector('[data-in="depth"]');
   if (!(typing && lineDrv)) li.value = lineShown == null ? '' : trim1(lineShown);
-  if (!(typing && !lineDrv)) di.value = depthShown == null ? '' : (lineDrv ? round1(toU(depthShown)).toFixed(1) : trim1(toU(depthShown)));
+  if (!(typing && !lineDrv)) di.value = lineDrv ? (ok ? fixed1(res.depth) : '') : (rod.depth == null ? '' : trim1(rod.depth));
   li.placeholder = lineDrv ? '0' : '—'; di.placeholder = lineDrv ? '—' : '0';
   card.querySelector('[data-o="line"]').textContent = lineShown == null ? '' : (ar ? colorsAr(lineShown) : colorsEn(lineShown));
-  card.querySelector('[data-o="depth"]').textContent = depthShown == null ? '' : (tr.depthUnit === 'm' ? round1(depthShown / FT).toFixed(1) + (ar ? ' قدم' : ' ft') : round1(depthShown).toFixed(1) + (ar ? ' م' : ' m'));
+  card.querySelector('[data-o="depth"]').textContent = ok ? fixed1(res.other) + ' ' + uLbl(otherUnit(unit)) : '';
   const fill = lineShown || 0;
   card.querySelectorAll('.cell i').forEach((el, k) => el.style.setProperty('--f', String(Math.max(0, Math.min(1, (fill - k * 10) / 10)))));
   const note = card.querySelector('[data-o="note"]');
   if (res.kind === 'too-deep') {
-    const u = ar ? (tr.depthUnit === 'ft' ? 'قدم' : 'م') : tr.depthUnit, target = trim1(toU(rod.depthM)), max = tr.depthUnit === 'ft' ? floor1(res.maxFt) : floor1(res.maxFt * FT);
+    const u = uLbl(unit), target = trim1(rod.depth), max = trim1(res.max);
     const noun = ar ? m.sizeNounAr : m.sizeNoun;
-    let html = ar ? `<p style="margin:0">${esc(noun)} ${rod.size} ما يوصل ${target} ${u}. أقصى عمق له ${max} ${u} مع ${res.maxRow / 10} ألوان (${res.maxRow} م).</p>`
+    let html = ar ? `<p style="margin:0">${esc(noun)} ${rod.size} ما يوصل ${target} ${u}. أقصى عمق له ${max} ${u} مع ${esc(AR_COLORS[res.maxRow / 10] || (res.maxRow / 10 + ' ألوان'))} (${res.maxRow} م).</p>`
       : `<p style="margin:0">${esc(noun)} ${rod.size} can't reach ${target} ${u}. It runs ${max} ${u} deep at most, with ${res.maxRow / 10} colors (${res.maxRow} m) out.</p>`;
     if (res.sug) { const sl = Math.max(1, Math.round(res.sug.line)); html += `<button type="button" class="btn sm primary" style="margin-top:8px" data-size="${res.sug.size}" data-rod="${i}">${ar ? `استخدم ${esc(noun)} ${res.sug.size}: ${sl} م · ${esc(colorsAr(sl))}` : `Use ${esc(noun.toLowerCase())} ${res.sug.size}: ${sl} m · ${esc(colorsEn(sl))}`}</button>`; }
     note.innerHTML = html; note.hidden = false;
   } else if (res.kind === 'too-long') {
-    note.innerHTML = ar ? `<p style="margin:0">الجدول يوقف عند ${res.maxRow} م (${res.maxRow / 10} ألوان). اكتب ${res.maxRow} م أو أقل.</p>` : `<p style="margin:0">This chart stops at ${res.maxRow} m (${res.maxRow / 10} colors). Enter ${res.maxRow} m or less.</p>`;
+    note.innerHTML = ar ? `<p style="margin:0">الجدول يوقف عند ${res.maxRow} م (${esc(AR_COLORS[res.maxRow / 10] || (res.maxRow / 10 + ' ألوان'))}). اكتب ${res.maxRow} م أو أقل.</p>` : `<p style="margin:0">This chart stops at ${res.maxRow} m (${res.maxRow / 10} colors). Enter ${res.maxRow} m or less.</p>`;
     note.hidden = false;
   } else { note.hidden = true; note.innerHTML = ''; }
 }
@@ -1087,7 +1269,7 @@ $('view').addEventListener('click', e => {
   if (b.dataset.day != null) { S.tday = +b.dataset.day; scrubMem = {}; render(); window.scrollTo({ top: 0 }); return; }
   if (b.dataset.tool) { S.tool = b.dataset.tool; saveS(); render(); return; }
   if (b.dataset.ttab) { S.troll.tab = b.dataset.ttab; saveS(); render(); trollRefresh(); return; }
-  if (b.dataset.du) { S.troll.depthUnit = b.dataset.du; saveS(); render(); trollRefresh(); return; }
+  if (b.dataset.du) { if (b.dataset.du !== S.troll.depthUnit) { trState(); convertDepths(S.troll.depthUnit, b.dataset.du); S.troll.depthUnit = b.dataset.du; } saveS(); render(); trollRefresh(); return; }
   if (b.dataset.kind) { if (markDraft) { markDraft.name = ($('mk-name') || {}).value; markDraft.note = ($('mk-note') || {}).value; markDraft.kind = b.dataset.kind; } render(); return; }
   if (b.dataset.size && b.dataset.rod != null) {
     const rods = S.troll.rods[S.troll.tab], i = +b.dataset.rod;
@@ -1129,7 +1311,7 @@ $('view').addEventListener('input', e => {
     const tr = S.troll, rod = tr.rods[tr.tab][+el.dataset.rod];
     if (!rod) return;
     const v = parseNum(el.value);
-    if (el.dataset.in === 'depth') { rod.driver = 'depth'; rod.depthM = v == null ? null : (tr.depthUnit === 'ft' ? v * FT : v); }
+    if (el.dataset.in === 'depth') { rod.driver = 'depth'; rod.depth = v; }
     else { rod.driver = 'line'; rod.lineM = v; }
     updateRod(+el.dataset.rod, true); saveS();
   }
