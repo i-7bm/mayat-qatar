@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.11';
+const VERSION = '1.11.1';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1087,7 +1087,7 @@ function coordBlock(lat, lon, idp) {
 }
 function mapsLink(lat, lon) { return `https://maps.google.com/?q=${lat.toFixed(6)},${lon.toFixed(6)}`; }
 function vTools() {
-  const seg = ['pos', 'conv', 'marks', 'troll', 'knots'].map(k => `<button type="button" data-tool="${k}" aria-pressed="${S.tool === k}">${esc(t(k))}</button>`).join('');
+  const seg = ['pos', 'conv', 'marks', 'knots', 'troll'].map(k => `<button type="button" data-tool="${k}" aria-pressed="${S.tool === k}">${esc(t(k))}</button>`).join('');
   let body = '';
   if (S.tool === 'pos') body = posHtml();
   else if (S.tool === 'conv') body = convHtml();
