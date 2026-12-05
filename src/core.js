@@ -45,6 +45,52 @@ function tideAt(st, ms) {
   return y;
 }
 
+// Least-squares harmonic fit of hourly sea levels (metres) at times in ms, for ports with no tide-table
+// constants (Halul). Fits M2 S2 N2 K1 O1 Q1 M4 MS4; K2 and P1 ride on S2 and K1 (fixed ratio, same phase),
+// since ~100 days cannot separate them. Returns { k: {c: [A m, g deg]}, z0, r2, rms, n } or null.
+const FIT_C = ['M2', 'S2', 'N2', 'K1', 'O1', 'Q1', 'M4', 'MS4'], FIT_TIE = { S2: ['K2', 0.2723], K1: ['P1', 0.3310] };
+function fitTide(times, vals) {
+  const n = FIT_C.length * 2 + 1, M = Array.from({ length: n }, () => new Float64Array(n + 1)), row = new Float64Array(n);
+  const rows = [];
+  for (let i = 0; i < times.length; i++) {
+    const v = vals[i];
+    if (v == null || !isFinite(v)) continue;
+    const a = vfu(jdOf(times[i]));
+    row[0] = 1;
+    FIT_C.forEach((c, j) => {
+      let cs = a[c][1] * Math.cos(a[c][0] * D2R), sn = a[c][1] * Math.sin(a[c][0] * D2R);
+      const tie = FIT_TIE[c];
+      if (tie) { const b = a[tie[0]]; cs += tie[1] * b[1] * Math.cos(b[0] * D2R); sn += tie[1] * b[1] * Math.sin(b[0] * D2R); }
+      row[1 + 2 * j] = cs; row[2 + 2 * j] = sn;
+    });
+    for (let p = 0; p < n; p++) { M[p][n] += row[p] * v; for (let q = 0; q < n; q++) M[p][q] += row[p] * row[q]; }
+    rows.push([Float64Array.from(row), v]);
+  }
+  if (rows.length < n * 4) return null;
+  for (let c = 0; c < n; c++) {             // Gauss-Jordan with partial pivoting
+    let piv = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+    if (Math.abs(M[piv][c]) < 1e-9) return null;
+    [M[c], M[piv]] = [M[piv], M[c]];
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c] / M[c][c];
+      if (f) for (let q = c; q <= n; q++) M[r][q] -= f * M[c][q];
+    }
+  }
+  const x = M.map((r, i) => r[n] / r[i]);
+  const mean = rows.reduce((s, r) => s + r[1], 0) / rows.length;
+  let ss = 0, st = 0;
+  for (const [r, v] of rows) { let y = 0; for (let p = 0; p < n; p++) y += r[p] * x[p]; ss += (v - y) ** 2; st += (v - mean) ** 2; }
+  const k = {};
+  FIT_C.forEach((c, j) => {
+    const A = Math.hypot(x[1 + 2 * j], x[2 + 2 * j]), g = ((Math.atan2(x[2 + 2 * j], x[1 + 2 * j]) / D2R) + 360) % 360;
+    k[c] = [A, g];
+    if (FIT_TIE[c]) k[FIT_TIE[c][0]] = [A * FIT_TIE[c][1], g];
+  });
+  return { k, z0: x[0], r2: st > 0 ? 1 - ss / st : 0, rms: Math.sqrt(ss / rows.length), n: rows.length };
+}
+
 // Highs and lows between t0 and t1 (ms). Returns [{t, h, type:'H'|'L'}]
 function tideExtremes(st, t0, t1, stepMin) {
   const step = (stepMin || 6) * 60000;
@@ -271,4 +317,4 @@ function fmtCoord(v, isLat, mode) {
   if (mi === 60) { mi = 0; dg += 1; }
   return `${dg}° ${String(mi).padStart(2, '0')}′ ${sec.padStart(4, '0')}″ ${h}`;
 }
-if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, DAY, HOUR };
+if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, fitTide, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, DAY, HOUR };

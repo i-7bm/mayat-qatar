@@ -24,5 +24,5 @@ for (const [s, a] of Object.entries(per)) {
 const d0 = c.qMidnight(Date.now());
 const hm = ms => { const q = c.qParts(ms); return String(q.hh).padStart(2, '0') + ':' + String(q.mi).padStart(2, '0'); };
 console.log('\ntoday (Qatar time)');
-for (const s of ST) console.log(s.id.padEnd(9), c.tideExtremes(s, d0, d0 + 86400e3, 6).map(e => e.type + hm(e.t)).join(' '));
+for (const s of ST) console.log(s.id.padEnd(9), s.k ? c.tideExtremes(s, d0, d0 + 86400e3, 6).map(e => e.type + hm(e.t)).join(' ') : '(worked out on the phone)');
 if (bad) { console.error('\nFAIL: a port has a median error above 20 min'); process.exit(1); }

@@ -1,7 +1,7 @@
 {
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
-const VERSION = '1.6';
+const VERSION = '1.7';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx2:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,9 +13,9 @@ const STR = {
     app: 'مايات قطر', sub: 'المد والجزر والوقفة · بتوقيت قطر',
     today: 'اليوم', tides: 'المد والجزر', weather: 'الطقس', prayer: 'الصلاة', tools: 'الأدوات', home: 'الرئيسية',
     move: 'الحركة', water: 'الماية', windTile: 'الهوا', leftToWaqfa: 'باقي على الوقفة', hiLo: 'أعلى مد وأدنى جزر', highest: 'أعلى', lowest: 'أدنى',
-    waveHt: 'ارتفاع الموج', wavesFromTo: 'من {a} إلى {b} م', untilT: 'لين {t}', sajiW: 'سجي', thabarW: 'ثبر', choosePort: 'اختر المنطقة',
+    waveHt: 'ارتفاع الموج', wavesFromTo: 'من {a} إلى {b} م', untilT: 'لين {t}', sajiW: 'سقي', thabarW: 'ثبر', choosePort: 'اختر المنطقة', halulNote: 'حالول ما لها جدول مد رسمي، فأوقاتها محسوبة على جوالك من نموذج بحري عالمي (\u2066Open\u2011Meteo\u2069)، وهي تقريبية.', dynLoading: 'جاري حساب مد {p} من النموذج البحري…', dynNeedNet: 'مد {p} يتحسب أول مرة من الإنترنت، وبعدها يشتغل بدون اتصال. تأكد من الاتصال وجرّب.', dynFitErr: 'ما قدرنا نحسب مد {p} من البيانات اللي وصلت. جرّب بعدين.', dynTry: 'احسب المد',
     nextWaqfa: 'الوقفة الجاية', hm: 'ساعات : دقائق باقية', waqfaH: 'وقفة المد {t}', waqfaL: 'وقفة الجزر {t}',
-    saji: 'سجي ↑', thabar: 'ثبر ↓', sajiLong: 'الماية سجي (طالع)', thabarLong: 'الماية ثبر (نازل)',
+    saji: 'سقي ↑', thabar: 'ثبر ↓', sajiLong: 'الماية سقي (طالعة)', thabarLong: 'الماية ثبر (نازلة)',
     prev: 'السابقة {t}', next: 'الجاية {t}', high: 'مد', low: 'جزر', todayTides: 'مايات اليوم',
     haml: 'حمل', fasad: 'فساد', hamlD: 'تيار قوي', fasadD: 'تيار ضعيف', dayOf: 'اليوم {d} من {n}',
     hijriLbl: 'الشهر العربي', moon: 'القمر', lit: 'مضاء {p}٪',
@@ -66,9 +66,9 @@ const STR = {
     app: 'Qatar Tides', sub: 'Tides, waqfa and haml · Qatar time',
     today: 'Today', tides: 'Tides', weather: 'Weather', prayer: 'Prayer', tools: 'Tools', home: 'Home',
     move: 'Movement', water: 'Water', windTile: 'Wind', leftToWaqfa: 'Time to the waqfa', hiLo: 'Highest high, lowest low', highest: 'Highest', lowest: 'Lowest',
-    waveHt: 'Wave height', wavesFromTo: '{a} to {b} m', untilT: 'until {t}', sajiW: 'Saji', thabarW: 'Thabar', choosePort: 'Choose a port',
+    waveHt: 'Wave height', wavesFromTo: '{a} to {b} m', untilT: 'until {t}', sajiW: 'Saqi', thabarW: 'Thabar', choosePort: 'Choose a port', halulNote: 'Halul has no official tide table, so its times are worked out on your phone from a global ocean model (Open-Meteo). They are approximate.', dynLoading: 'Working out the {p} tide from the ocean model…', dynNeedNet: 'The {p} tide is worked out once from the internet, then it works offline. Check your connection and try again.', dynFitErr: "Couldn't work out the {p} tide from the data received. Try again later.", dynTry: 'Work out the tide',
     nextWaqfa: 'Next waqfa', hm: 'hours : minutes left', waqfaH: 'High-water stand {t}', waqfaL: 'Low-water stand {t}',
-    saji: 'Saji ↑', thabar: 'Thabar ↓', sajiLong: 'Saji: water rising', thabarLong: 'Thabar: water falling',
+    saji: 'Saqi ↑', thabar: 'Thabar ↓', sajiLong: 'Saqi: water rising', thabarLong: 'Thabar: water falling',
     prev: 'Last {t}', next: 'Next {t}', high: 'High', low: 'Low', todayTides: "Today's tides",
     haml: 'Haml', fasad: 'Fasad', hamlD: 'strong current', fasadD: 'weak current', dayOf: 'day {d} of {n}',
     hijriLbl: 'Hijri date', moon: 'Moon', lit: '{p}% lit',
@@ -302,6 +302,48 @@ const fig = (st, d0, mini, label) => `<div class="fig${mini ? ' sm' : ''}" data-
 let scrubMem = {}, scrubBusy = 0;
 const scrubFns = new Map();
 const scrubRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => es.forEach(e => { const f = scrubFns.get(e.target); if (f) f(); })) : null;
+/* --- ports with no tide table (Halul): fit constants on the phone from Open-Meteo sea level, cache them --- */
+const DYN_KEY = 'mayat-qatar:dyn:', dynBusy = {}, dynErr = {};
+function dynLoad() {
+  for (const st of STATIONS) {
+    if (!st.dyn) continue;
+    try { const c = JSON.parse(localStorage.getItem(DYN_KEY + st.id) || 'null'); if (c && c.k) { st.k = c.k; st.hm = c.hm; st._range = null; st._dynAt = c.at; } } catch (e) { /* none yet */ }
+  }
+}
+async function dynFit(st) {
+  if (dynBusy[st.id]) return;
+  dynBusy[st.id] = true; dynErr[st.id] = null;
+  try {
+    let d = null;
+    for (const pd of [92, 61, 31]) {  // longest history the API gives
+      try { d = await getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${st.mlat}&longitude=${st.mlon}&hourly=sea_level_height_msl&timezone=GMT&past_days=${pd}&forecast_days=8&timeformat=unixtime`); } catch (e) { d = null; }
+      if (d && d.hourly && d.hourly.sea_level_height_msl) break;
+    }
+    if (!d || !d.hourly) throw new Error('net');
+    const r = fitTide(d.hourly.time.map(x => x * 1000), d.hourly.sea_level_height_msl);
+    if (!r || r.n < 24 * 25 || r.r2 < 0.6) throw new Error('fit');
+    const maxA = Math.max(...Object.values(r.k).map(v => v[0])), k = {};
+    for (const c in r.k) k[c] = [+(r.k[c][0] / maxA).toFixed(4), +r.k[c][1].toFixed(2)];
+    st.k = k; st._range = null;
+    st.hm = [+maxA.toFixed(4), +(-maxA * tideRange(st).lo).toFixed(4)];  // metres above the lowest level of the year
+    st._dynAt = Date.now();
+    try { localStorage.setItem(DYN_KEY + st.id, JSON.stringify({ k, hm: st.hm, at: st._dynAt, r2: +r.r2.toFixed(3), n: r.n })); } catch (e) { /* full */ }
+  } catch (e) { dynErr[st.id] = e.message === 'fit' ? 'fit' : 'net'; }
+  dynBusy[st.id] = false;
+  if (S.station === st.id) render();
+}
+// true when the port can show tides; otherwise starts the fit (once) and the view shows its status card
+function tidesReady(st) {
+  if (st.k) { if (st.dyn && Date.now() - (st._dynAt || 0) > 60 * DAY && navigator.onLine !== false) dynFit(st); return true; }
+  if (st.dyn && !dynBusy[st.id] && !dynErr[st.id]) afterHooks.push(() => dynFit(st));
+  return false;
+}
+function dynCard(st) {
+  const p = sName(st), msg = dynErr[st.id] === 'fit' ? t('dynFitErr', { p }) : dynErr[st.id] ? t('dynNeedNet', { p }) : t('dynLoading', { p });
+  return `<section class="card" aria-live="polite"><p style="margin:0 0 10px;font-weight:600">${esc(msg)}</p>
+    ${dynErr[st.id] ? `<button type="button" class="btn sm primary" data-act="dyn-retry">${esc(t('dynTry'))}</button>` : ''}
+    <p class="note small" style="margin:10px 0 0">${esc(t(st.note))}</p></section>`;
+}
 function levelTxt(st, v) {
   if (st.hm) return t('approxM', { v: Math.max(0, st.hm[0] * v + st.hm[1]).toFixed(2) });
   const r = tideRange(st);
@@ -512,6 +554,18 @@ function roseSvg(deg) {
 }
 function vToday() {
   const st = station(), now = Date.now(), d0 = qMidnight(now);
+  if (!tidesReady(st)) {
+    const hij = hijriOfMs(now), hf = hamlFasad(hij.d);
+    todayNext = null;
+    afterHooks.push(() => loadWx(st, false, 'today'));
+    return `<div class="datebar"><span>${I.cal}${esc(dateLbl(now, true))}</span><i aria-hidden="true"></i><span>${I.moonSm}${esc(hij.d + ' ' + HMONTHS[S.lang][hij.m - 1])}</span></div>
+    ${dynCard(st)}
+    <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <section class="tile ${hf.kind}"><div class="tl">${I.waveSm}<span>${esc(t('water'))}</span></div><b class="tv">${esc(t(hf.kind))}</b>${tileIcon(hf.kind)}<div class="tc">${esc(t('dayOf', { d: hf.day, n: hf.len }))}</div></section>
+      <section class="tile wind" id="tile-wind"><div class="tl">${I.windSm}<span>${esc(t('windTile'))}</span></div><b class="tv" data-w="spd">–</b><div class="tico" data-w="rose">${roseSvg(null)}</div><div class="tc" data-w="dir">${esc(t('wxLoading'))}</div></section>
+    </div>
+    <p class="foot">${esc(t('disclaimer'))}</p>`;
+  }
   const w = waqfaState(st, now), ev = dayExtremes(st, d0);
   const hij = hijriOfMs(now), hf = hamlFasad(hij.d), mo = moonInfo(now), pt = prayerTimes(d0, st.lat, st.lon);
   todayNext = w.next; todayPrev = w.prev;
@@ -588,6 +642,7 @@ function todayWx(d) {
 /* ================= Tides ================= */
 function vTides() {
   const st = station(), today0 = qMidnight(Date.now());
+  if (!tidesReady(st)) return dynCard(st);
   const d0 = today0 + S.tday * DAY;
   const ev = dayExtremes(st, d0), hij = hijriOfMs(d0 + 12 * HOUR), hf = hamlFasad(hij.d);
   const week = [];
@@ -1380,6 +1435,7 @@ $('view').addEventListener('click', e => {
   if (act === 'wx-retry') { loadWx(station(), true, b.dataset.where); const box = b.dataset.where === 'today' ? $('wx-today') : $('wx-body'); if (box) box.insertAdjacentHTML('beforeend', `<p class="small muted">${esc(t('wxLoading'))}</p>`); }
   else if (act === 'compass') startCompass();
   else if (act === 'gps') { startGPS(); render(); }
+  else if (act === 'dyn-retry') { const st = station(); dynErr[st.id] = null; dynFit(st); render(); }
   else if (act === 'pray-gps') { S.prayGps = true; saveS(); gpsErr = null; startGPS(); render(); }
   else if (act === 'gps-retry') { gpsErr = null; gpsWatch = null; startGPS(); render(); }
   else if (act === 'mark-new') { markDraft = { lat: +b.dataset.lat, lon: +b.dataset.lon, kind: 'spot', name: '', note: '' }; S.tool = 'marks'; saveS(); render(); const n = $('mk-name'); if (n) n.focus(); }
@@ -1418,7 +1474,9 @@ function tick() {
   const now = Date.now();
   if (document.hidden) return;
   if (S.tab === 'today') {
-    const st = station(), w = waqfaState(st, now);
+    const st = station();
+    if (!st.k) return;
+    const w = waqfaState(st, now);
     const key = w.next ? Math.round(w.next.t / 60000) : 0;
     if (((lastNext !== null && key !== lastNext) || now - lastFull > 5 * 60000) && now - scrubBusy > 15000) { lastFull = now; lastNext = key; render(); return; }
     lastNext = key;
@@ -1439,6 +1497,7 @@ setInterval(() => {
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastFull = 0; tick(); } });
 
+dynLoad();
 applyChrome();
 render();
 if (S.tab === 'tools' && S.tool === 'troll') trollRefresh();

@@ -372,6 +372,52 @@ function tideAt(st, ms) {
   return y;
 }
 
+// Least-squares harmonic fit of hourly sea levels (metres) at times in ms, for ports with no tide-table
+// constants (Halul). Fits M2 S2 N2 K1 O1 Q1 M4 MS4; K2 and P1 ride on S2 and K1 (fixed ratio, same phase),
+// since ~100 days cannot separate them. Returns { k: {c: [A m, g deg]}, z0, r2, rms, n } or null.
+const FIT_C = ['M2', 'S2', 'N2', 'K1', 'O1', 'Q1', 'M4', 'MS4'], FIT_TIE = { S2: ['K2', 0.2723], K1: ['P1', 0.3310] };
+function fitTide(times, vals) {
+  const n = FIT_C.length * 2 + 1, M = Array.from({ length: n }, () => new Float64Array(n + 1)), row = new Float64Array(n);
+  const rows = [];
+  for (let i = 0; i < times.length; i++) {
+    const v = vals[i];
+    if (v == null || !isFinite(v)) continue;
+    const a = vfu(jdOf(times[i]));
+    row[0] = 1;
+    FIT_C.forEach((c, j) => {
+      let cs = a[c][1] * Math.cos(a[c][0] * D2R), sn = a[c][1] * Math.sin(a[c][0] * D2R);
+      const tie = FIT_TIE[c];
+      if (tie) { const b = a[tie[0]]; cs += tie[1] * b[1] * Math.cos(b[0] * D2R); sn += tie[1] * b[1] * Math.sin(b[0] * D2R); }
+      row[1 + 2 * j] = cs; row[2 + 2 * j] = sn;
+    });
+    for (let p = 0; p < n; p++) { M[p][n] += row[p] * v; for (let q = 0; q < n; q++) M[p][q] += row[p] * row[q]; }
+    rows.push([Float64Array.from(row), v]);
+  }
+  if (rows.length < n * 4) return null;
+  for (let c = 0; c < n; c++) {             // Gauss-Jordan with partial pivoting
+    let piv = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+    if (Math.abs(M[piv][c]) < 1e-9) return null;
+    [M[c], M[piv]] = [M[piv], M[c]];
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c] / M[c][c];
+      if (f) for (let q = c; q <= n; q++) M[r][q] -= f * M[c][q];
+    }
+  }
+  const x = M.map((r, i) => r[n] / r[i]);
+  const mean = rows.reduce((s, r) => s + r[1], 0) / rows.length;
+  let ss = 0, st = 0;
+  for (const [r, v] of rows) { let y = 0; for (let p = 0; p < n; p++) y += r[p] * x[p]; ss += (v - y) ** 2; st += (v - mean) ** 2; }
+  const k = {};
+  FIT_C.forEach((c, j) => {
+    const A = Math.hypot(x[1 + 2 * j], x[2 + 2 * j]), g = ((Math.atan2(x[2 + 2 * j], x[1 + 2 * j]) / D2R) + 360) % 360;
+    k[c] = [A, g];
+    if (FIT_TIE[c]) k[FIT_TIE[c][0]] = [A * FIT_TIE[c][1], g];
+  });
+  return { k, z0: x[0], r2: st > 0 ? 1 - ss / st : 0, rms: Math.sqrt(ss / rows.length), n: rows.length };
+}
+
 // Highs and lows between t0 and t1 (ms). Returns [{t, h, type:'H'|'L'}]
 function tideExtremes(st, t0, t1, stepMin) {
   const step = (stepMin || 6) * 60000;
@@ -598,14 +644,14 @@ function fmtCoord(v, isLat, mode) {
   if (mi === 60) { mi = 0; dg += 1; }
   return `${dg}° ${String(mi).padStart(2, '0')}′ ${sec.padStart(4, '0')}″ ${h}`;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { vfu, tideAt, tideExtremes, tideRange, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, DAY, HOUR };
+if (typeof module !== 'undefined' && module.exports) module.exports = { vfu, tideAt, tideExtremes, tideRange, fitTide, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, DAY, HOUR };
 
 </script>
 <script>
 {
 'use strict';
-const STATIONS = [{"id":"doha","ar":"الدوحة","en":"Doha","lat":25.295,"lon":51.548,"mlat":25.33,"mlon":51.6,"hm":[0.3108,0.9825],"k":{"M2":[0.8102,50.15],"S2":[0.2604,100.12],"K1":[1.0,253.19],"O1":[0.4277,218.01],"M4":[0.1559,352.21],"MS4":[0.1252,49.73],"N2":[0.1552,23.38],"K2":[0.0709,104.16],"P1":[0.331,250.56],"Q1":[0.0828,200.57]}},{"id":"wakrah","ar":"الوكرة","en":"Al Wakrah","lat":25.17,"lon":51.605,"mlat":25.17,"mlon":51.66,"hm":[0.3343,0.8676],"k":{"M2":[0.8158,64.54],"S2":[0.219,101.41],"K1":[1.0,262.77],"O1":[0.4349,221.57],"M4":[0.0778,347.81],"MS4":[0.0249,324.99],"N2":[0.1562,44.78],"K2":[0.0596,104.39],"P1":[0.331,259.68],"Q1":[0.0841,201.14]}},{"id":"mesaieed","ar":"مسيعيد","en":"Mesaieed","lat":24.99,"lon":51.555,"mlat":24.99,"mlon":51.63,"hm":[0.3981,0.8836],"k":{"M2":[0.6258,87.47],"S2":[0.2821,117.62],"K1":[1.0,271.18],"O1":[0.4416,218.1],"M4":[0.0396,55.99],"MS4":[0.0211,103.76],"N2":[0.1198,71.31],"K2":[0.0768,120.06],"P1":[0.331,267.2],"Q1":[0.0854,191.78]}},{"id":"alkhor","ar":"الخور","en":"Al Khor","lat":25.683,"lon":51.51,"mlat":25.7,"mlon":51.58,"hm":[0.3895,0.8505],"note":"khorNote","k":{"M2":[0.6411,38.94],"S2":[0.1028,65.73],"K1":[1.0,263.18],"O1":[0.2446,129.23],"M4":[0.1029,264.71],"MS4":[0.1004,73.0],"N2":[0.1228,24.58],"K2":[0.028,67.89],"P1":[0.331,253.16],"Q1":[0.0473,62.83]}},{"id":"raslaffan","ar":"راس لفان","en":"Ras Laffan","lat":25.9148,"lon":51.5741,"mlat":25.93,"mlon":51.62,"hm":[0.3342,0.9733],"note":"laffanNote","k":{"M2":[1.0,38.64],"S2":[0.2463,75.01],"K1":[0.5527,235.2],"O1":[0.3657,190.65],"M4":[0.1234,277.7],"MS4":[0.0331,330.45],"N2":[0.1915,19.15],"K2":[0.0671,77.95],"P1":[0.1829,231.87],"Q1":[0.0708,168.57]}},{"id":"ruwais","ar":"الرويس","en":"Al Ruwais","lat":26.14,"lon":51.215,"mlat":26.18,"mlon":51.22,"hm":[0.5583,1.1482],"k":{"M2":[1.0,58.35],"S2":[0.3375,114.54],"K1":[0.2308,202.14],"O1":[0.1159,140.07],"M4":[0.0291,353.47],"MS4":[0.0542,64.25],"N2":[0.1915,28.24],"K2":[0.0919,119.09],"P1":[0.0764,197.5],"Q1":[0.0224,109.29]}},{"id":"dukhan","ar":"دخان","en":"Dukhan","lat":25.42,"lon":50.78,"mlat":25.42,"mlon":50.72,"hm":[0.2135,0.6637],"k":{"M2":[1.0,199.46],"S2":[0.23,270.01],"K1":[0.1039,265.96],"O1":[0.0659,198.98],"M4":[0.0102,127.6],"MS4":[0.0089,351.04],"N2":[0.1915,161.65],"K2":[0.0626,275.72],"P1":[0.0344,260.95],"Q1":[0.0128,165.78]}},{"id":"abusamra","ar":"أبو سمرة","en":"Abu Samra","lat":24.745,"lon":50.84,"mlat":24.8,"mlon":50.78,"k":{"M2":[1.0,192.48],"S2":[0.3499,272.05],"K1":[0.1605,325.47],"O1":[0.2661,222.07],"M4":[0.0363,233.73],"MS4":[0.0946,301.6],"N2":[0.1915,149.84],"K2":[0.0953,278.48],"P1":[0.0531,317.74],"Q1":[0.0515,170.8]}}];
-const VERSION = '1.6';
+const STATIONS = [{"id":"doha","ar":"الدوحة","en":"Doha","lat":25.295,"lon":51.548,"mlat":25.33,"mlon":51.6,"hm":[0.3108,0.9825],"k":{"M2":[0.8102,50.15],"S2":[0.2604,100.12],"K1":[1.0,253.19],"O1":[0.4277,218.01],"M4":[0.1559,352.21],"MS4":[0.1252,49.73],"N2":[0.1552,23.38],"K2":[0.0709,104.16],"P1":[0.331,250.56],"Q1":[0.0828,200.57]}},{"id":"wakrah","ar":"الوكرة","en":"Al Wakrah","lat":25.17,"lon":51.605,"mlat":25.17,"mlon":51.66,"hm":[0.3343,0.8676],"k":{"M2":[0.8158,64.54],"S2":[0.219,101.41],"K1":[1.0,262.77],"O1":[0.4349,221.57],"M4":[0.0778,347.81],"MS4":[0.0249,324.99],"N2":[0.1562,44.78],"K2":[0.0596,104.39],"P1":[0.331,259.68],"Q1":[0.0841,201.14]}},{"id":"mesaieed","ar":"مسيعيد","en":"Mesaieed","lat":24.99,"lon":51.555,"mlat":24.99,"mlon":51.63,"hm":[0.3981,0.8836],"k":{"M2":[0.6258,87.47],"S2":[0.2821,117.62],"K1":[1.0,271.18],"O1":[0.4416,218.1],"M4":[0.0396,55.99],"MS4":[0.0211,103.76],"N2":[0.1198,71.31],"K2":[0.0768,120.06],"P1":[0.331,267.2],"Q1":[0.0854,191.78]}},{"id":"alkhor","ar":"الخور","en":"Al Khor","lat":25.683,"lon":51.51,"mlat":25.7,"mlon":51.58,"hm":[0.3895,0.8505],"note":"khorNote","k":{"M2":[0.6411,38.94],"S2":[0.1028,65.73],"K1":[1.0,263.18],"O1":[0.2446,129.23],"M4":[0.1029,264.71],"MS4":[0.1004,73.0],"N2":[0.1228,24.58],"K2":[0.028,67.89],"P1":[0.331,253.16],"Q1":[0.0473,62.83]}},{"id":"raslaffan","ar":"راس لفان","en":"Ras Laffan","lat":25.9148,"lon":51.5741,"mlat":25.93,"mlon":51.62,"hm":[0.3342,0.9733],"note":"laffanNote","k":{"M2":[1.0,38.64],"S2":[0.2463,75.01],"K1":[0.5527,235.2],"O1":[0.3657,190.65],"M4":[0.1234,277.7],"MS4":[0.0331,330.45],"N2":[0.1915,19.15],"K2":[0.0671,77.95],"P1":[0.1829,231.87],"Q1":[0.0708,168.57]}},{"id":"ruwais","ar":"الرويس","en":"Al Ruwais","lat":26.14,"lon":51.215,"mlat":26.18,"mlon":51.22,"hm":[0.5583,1.1482],"k":{"M2":[1.0,58.35],"S2":[0.3375,114.54],"K1":[0.2308,202.14],"O1":[0.1159,140.07],"M4":[0.0291,353.47],"MS4":[0.0542,64.25],"N2":[0.1915,28.24],"K2":[0.0919,119.09],"P1":[0.0764,197.5],"Q1":[0.0224,109.29]}},{"id":"dukhan","ar":"دخان","en":"Dukhan","lat":25.42,"lon":50.78,"mlat":25.42,"mlon":50.72,"hm":[0.2135,0.6637],"k":{"M2":[1.0,199.46],"S2":[0.23,270.01],"K1":[0.1039,265.96],"O1":[0.0659,198.98],"M4":[0.0102,127.6],"MS4":[0.0089,351.04],"N2":[0.1915,161.65],"K2":[0.0626,275.72],"P1":[0.0344,260.95],"Q1":[0.0128,165.78]}},{"id":"abusamra","ar":"أبو سمرة","en":"Abu Samra","lat":24.745,"lon":50.84,"mlat":24.8,"mlon":50.78,"k":{"M2":[1.0,192.48],"S2":[0.3499,272.05],"K1":[0.1605,325.47],"O1":[0.2661,222.07],"M4":[0.0363,233.73],"MS4":[0.0946,301.6],"N2":[0.1915,149.84],"K2":[0.0953,278.48],"P1":[0.0531,317.74],"Q1":[0.0515,170.8]}},{"id":"halul","ar":"حالول","en":"Halul","lat":25.6747,"lon":52.4091,"mlat":25.7,"mlon":52.38,"note":"halulNote","dyn":"om","k":null}];
+const VERSION = '1.7';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx2:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -617,9 +663,9 @@ const STR = {
     app: 'مايات قطر', sub: 'المد والجزر والوقفة · بتوقيت قطر',
     today: 'اليوم', tides: 'المد والجزر', weather: 'الطقس', prayer: 'الصلاة', tools: 'الأدوات', home: 'الرئيسية',
     move: 'الحركة', water: 'الماية', windTile: 'الهوا', leftToWaqfa: 'باقي على الوقفة', hiLo: 'أعلى مد وأدنى جزر', highest: 'أعلى', lowest: 'أدنى',
-    waveHt: 'ارتفاع الموج', wavesFromTo: 'من {a} إلى {b} م', untilT: 'لين {t}', sajiW: 'سجي', thabarW: 'ثبر', choosePort: 'اختر المنطقة',
+    waveHt: 'ارتفاع الموج', wavesFromTo: 'من {a} إلى {b} م', untilT: 'لين {t}', sajiW: 'سقي', thabarW: 'ثبر', choosePort: 'اختر المنطقة', halulNote: 'حالول ما لها جدول مد رسمي، فأوقاتها محسوبة على جوالك من نموذج بحري عالمي (\u2066Open\u2011Meteo\u2069)، وهي تقريبية.', dynLoading: 'جاري حساب مد {p} من النموذج البحري…', dynNeedNet: 'مد {p} يتحسب أول مرة من الإنترنت، وبعدها يشتغل بدون اتصال. تأكد من الاتصال وجرّب.', dynFitErr: 'ما قدرنا نحسب مد {p} من البيانات اللي وصلت. جرّب بعدين.', dynTry: 'احسب المد',
     nextWaqfa: 'الوقفة الجاية', hm: 'ساعات : دقائق باقية', waqfaH: 'وقفة المد {t}', waqfaL: 'وقفة الجزر {t}',
-    saji: 'سجي ↑', thabar: 'ثبر ↓', sajiLong: 'الماية سجي (طالع)', thabarLong: 'الماية ثبر (نازل)',
+    saji: 'سقي ↑', thabar: 'ثبر ↓', sajiLong: 'الماية سقي (طالعة)', thabarLong: 'الماية ثبر (نازلة)',
     prev: 'السابقة {t}', next: 'الجاية {t}', high: 'مد', low: 'جزر', todayTides: 'مايات اليوم',
     haml: 'حمل', fasad: 'فساد', hamlD: 'تيار قوي', fasadD: 'تيار ضعيف', dayOf: 'اليوم {d} من {n}',
     hijriLbl: 'الشهر العربي', moon: 'القمر', lit: 'مضاء {p}٪',
@@ -670,9 +716,9 @@ const STR = {
     app: 'Qatar Tides', sub: 'Tides, waqfa and haml · Qatar time',
     today: 'Today', tides: 'Tides', weather: 'Weather', prayer: 'Prayer', tools: 'Tools', home: 'Home',
     move: 'Movement', water: 'Water', windTile: 'Wind', leftToWaqfa: 'Time to the waqfa', hiLo: 'Highest high, lowest low', highest: 'Highest', lowest: 'Lowest',
-    waveHt: 'Wave height', wavesFromTo: '{a} to {b} m', untilT: 'until {t}', sajiW: 'Saji', thabarW: 'Thabar', choosePort: 'Choose a port',
+    waveHt: 'Wave height', wavesFromTo: '{a} to {b} m', untilT: 'until {t}', sajiW: 'Saqi', thabarW: 'Thabar', choosePort: 'Choose a port', halulNote: 'Halul has no official tide table, so its times are worked out on your phone from a global ocean model (Open-Meteo). They are approximate.', dynLoading: 'Working out the {p} tide from the ocean model…', dynNeedNet: 'The {p} tide is worked out once from the internet, then it works offline. Check your connection and try again.', dynFitErr: "Couldn't work out the {p} tide from the data received. Try again later.", dynTry: 'Work out the tide',
     nextWaqfa: 'Next waqfa', hm: 'hours : minutes left', waqfaH: 'High-water stand {t}', waqfaL: 'Low-water stand {t}',
-    saji: 'Saji ↑', thabar: 'Thabar ↓', sajiLong: 'Saji: water rising', thabarLong: 'Thabar: water falling',
+    saji: 'Saqi ↑', thabar: 'Thabar ↓', sajiLong: 'Saqi: water rising', thabarLong: 'Thabar: water falling',
     prev: 'Last {t}', next: 'Next {t}', high: 'High', low: 'Low', todayTides: "Today's tides",
     haml: 'Haml', fasad: 'Fasad', hamlD: 'strong current', fasadD: 'weak current', dayOf: 'day {d} of {n}',
     hijriLbl: 'Hijri date', moon: 'Moon', lit: '{p}% lit',
@@ -906,6 +952,48 @@ const fig = (st, d0, mini, label) => `<div class="fig${mini ? ' sm' : ''}" data-
 let scrubMem = {}, scrubBusy = 0;
 const scrubFns = new Map();
 const scrubRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => es.forEach(e => { const f = scrubFns.get(e.target); if (f) f(); })) : null;
+/* --- ports with no tide table (Halul): fit constants on the phone from Open-Meteo sea level, cache them --- */
+const DYN_KEY = 'mayat-qatar:dyn:', dynBusy = {}, dynErr = {};
+function dynLoad() {
+  for (const st of STATIONS) {
+    if (!st.dyn) continue;
+    try { const c = JSON.parse(localStorage.getItem(DYN_KEY + st.id) || 'null'); if (c && c.k) { st.k = c.k; st.hm = c.hm; st._range = null; st._dynAt = c.at; } } catch (e) { /* none yet */ }
+  }
+}
+async function dynFit(st) {
+  if (dynBusy[st.id]) return;
+  dynBusy[st.id] = true; dynErr[st.id] = null;
+  try {
+    let d = null;
+    for (const pd of [92, 61, 31]) {  // longest history the API gives
+      try { d = await getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${st.mlat}&longitude=${st.mlon}&hourly=sea_level_height_msl&timezone=GMT&past_days=${pd}&forecast_days=8&timeformat=unixtime`); } catch (e) { d = null; }
+      if (d && d.hourly && d.hourly.sea_level_height_msl) break;
+    }
+    if (!d || !d.hourly) throw new Error('net');
+    const r = fitTide(d.hourly.time.map(x => x * 1000), d.hourly.sea_level_height_msl);
+    if (!r || r.n < 24 * 25 || r.r2 < 0.6) throw new Error('fit');
+    const maxA = Math.max(...Object.values(r.k).map(v => v[0])), k = {};
+    for (const c in r.k) k[c] = [+(r.k[c][0] / maxA).toFixed(4), +r.k[c][1].toFixed(2)];
+    st.k = k; st._range = null;
+    st.hm = [+maxA.toFixed(4), +(-maxA * tideRange(st).lo).toFixed(4)];  // metres above the lowest level of the year
+    st._dynAt = Date.now();
+    try { localStorage.setItem(DYN_KEY + st.id, JSON.stringify({ k, hm: st.hm, at: st._dynAt, r2: +r.r2.toFixed(3), n: r.n })); } catch (e) { /* full */ }
+  } catch (e) { dynErr[st.id] = e.message === 'fit' ? 'fit' : 'net'; }
+  dynBusy[st.id] = false;
+  if (S.station === st.id) render();
+}
+// true when the port can show tides; otherwise starts the fit (once) and the view shows its status card
+function tidesReady(st) {
+  if (st.k) { if (st.dyn && Date.now() - (st._dynAt || 0) > 60 * DAY && navigator.onLine !== false) dynFit(st); return true; }
+  if (st.dyn && !dynBusy[st.id] && !dynErr[st.id]) afterHooks.push(() => dynFit(st));
+  return false;
+}
+function dynCard(st) {
+  const p = sName(st), msg = dynErr[st.id] === 'fit' ? t('dynFitErr', { p }) : dynErr[st.id] ? t('dynNeedNet', { p }) : t('dynLoading', { p });
+  return `<section class="card" aria-live="polite"><p style="margin:0 0 10px;font-weight:600">${esc(msg)}</p>
+    ${dynErr[st.id] ? `<button type="button" class="btn sm primary" data-act="dyn-retry">${esc(t('dynTry'))}</button>` : ''}
+    <p class="note small" style="margin:10px 0 0">${esc(t(st.note))}</p></section>`;
+}
 function levelTxt(st, v) {
   if (st.hm) return t('approxM', { v: Math.max(0, st.hm[0] * v + st.hm[1]).toFixed(2) });
   const r = tideRange(st);
@@ -1116,6 +1204,18 @@ function roseSvg(deg) {
 }
 function vToday() {
   const st = station(), now = Date.now(), d0 = qMidnight(now);
+  if (!tidesReady(st)) {
+    const hij = hijriOfMs(now), hf = hamlFasad(hij.d);
+    todayNext = null;
+    afterHooks.push(() => loadWx(st, false, 'today'));
+    return `<div class="datebar"><span>${I.cal}${esc(dateLbl(now, true))}</span><i aria-hidden="true"></i><span>${I.moonSm}${esc(hij.d + ' ' + HMONTHS[S.lang][hij.m - 1])}</span></div>
+    ${dynCard(st)}
+    <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <section class="tile ${hf.kind}"><div class="tl">${I.waveSm}<span>${esc(t('water'))}</span></div><b class="tv">${esc(t(hf.kind))}</b>${tileIcon(hf.kind)}<div class="tc">${esc(t('dayOf', { d: hf.day, n: hf.len }))}</div></section>
+      <section class="tile wind" id="tile-wind"><div class="tl">${I.windSm}<span>${esc(t('windTile'))}</span></div><b class="tv" data-w="spd">–</b><div class="tico" data-w="rose">${roseSvg(null)}</div><div class="tc" data-w="dir">${esc(t('wxLoading'))}</div></section>
+    </div>
+    <p class="foot">${esc(t('disclaimer'))}</p>`;
+  }
   const w = waqfaState(st, now), ev = dayExtremes(st, d0);
   const hij = hijriOfMs(now), hf = hamlFasad(hij.d), mo = moonInfo(now), pt = prayerTimes(d0, st.lat, st.lon);
   todayNext = w.next; todayPrev = w.prev;
@@ -1192,6 +1292,7 @@ function todayWx(d) {
 /* ================= Tides ================= */
 function vTides() {
   const st = station(), today0 = qMidnight(Date.now());
+  if (!tidesReady(st)) return dynCard(st);
   const d0 = today0 + S.tday * DAY;
   const ev = dayExtremes(st, d0), hij = hijriOfMs(d0 + 12 * HOUR), hf = hamlFasad(hij.d);
   const week = [];
@@ -1984,6 +2085,7 @@ $('view').addEventListener('click', e => {
   if (act === 'wx-retry') { loadWx(station(), true, b.dataset.where); const box = b.dataset.where === 'today' ? $('wx-today') : $('wx-body'); if (box) box.insertAdjacentHTML('beforeend', `<p class="small muted">${esc(t('wxLoading'))}</p>`); }
   else if (act === 'compass') startCompass();
   else if (act === 'gps') { startGPS(); render(); }
+  else if (act === 'dyn-retry') { const st = station(); dynErr[st.id] = null; dynFit(st); render(); }
   else if (act === 'pray-gps') { S.prayGps = true; saveS(); gpsErr = null; startGPS(); render(); }
   else if (act === 'gps-retry') { gpsErr = null; gpsWatch = null; startGPS(); render(); }
   else if (act === 'mark-new') { markDraft = { lat: +b.dataset.lat, lon: +b.dataset.lon, kind: 'spot', name: '', note: '' }; S.tool = 'marks'; saveS(); render(); const n = $('mk-name'); if (n) n.focus(); }
@@ -2022,7 +2124,9 @@ function tick() {
   const now = Date.now();
   if (document.hidden) return;
   if (S.tab === 'today') {
-    const st = station(), w = waqfaState(st, now);
+    const st = station();
+    if (!st.k) return;
+    const w = waqfaState(st, now);
     const key = w.next ? Math.round(w.next.t / 60000) : 0;
     if (((lastNext !== null && key !== lastNext) || now - lastFull > 5 * 60000) && now - scrubBusy > 15000) { lastFull = now; lastNext = key; render(); return; }
     lastNext = key;
@@ -2043,6 +2147,7 @@ setInterval(() => {
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastFull = 0; tick(); } });
 
+dynLoad();
 applyChrome();
 render();
 if (S.tab === 'tools' && S.tool === 'troll') trollRefresh();

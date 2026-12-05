@@ -1,12 +1,12 @@
 # مايات قطر · Qatar Tides
 
-تطبيق ويب لصيادين قطر: الوقفة، السجي والثبر، أوقات المد والجزر مع رسم تسحبه وتعرف الوقت والمستوى بالضبط، الحمل والفساد، الرياح والطقس، أوقات الصلاة والقبلة، القمر والتاريخ الهجري، الإحداثيات والتحويل، حاسبة الترولنق، والعلامات.
+تطبيق ويب لصيادين قطر: الوقفة، السقي والثبر، أوقات المد والجزر مع رسم تسحبه وتعرف الوقت والمستوى بالضبط، الحمل والفساد، الرياح والطقس، أوقات الصلاة والقبلة، القمر والتاريخ الهجري، الإحداثيات والتحويل، حاسبة الترولنق، والعلامات.
 
 **افتح التطبيق:** https://i-7bm.github.io/mayat-qatar/
 
 في الآيفون: افتحه في Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية». المد والجزر والصلاة والقمر تشتغل بدون إنترنت، والطقس يحتاج اتصال.
 
-المناطق: الدوحة، الوكرة، مسيعيد، الخور، راس لفان، الرويس، دخان، أبو سمرة.
+المناطق: الدوحة، الوكرة، مسيعيد، الخور، راس لفان، الرويس، دخان، أبو سمرة، حالول.
 
 > للاسترشاد فقط، مو للملاحة.
 
@@ -16,7 +16,7 @@
 
 A phone-first web app (installable PWA) for fishing in Qatar: waqfa countdown, rising/falling tide, a swipeable tide graph that reads the exact time and level under the cursor, haml/fasad, wind and weather, prayer times and qibla, moon and Hijri date, coordinates and a converter, a trolling line calculator, and saved marks.
 
-- **Tides** are computed on the device from harmonic constants (`data/stations.json`). The constants were fitted to the Qatar Meteorology Department's published high/low times. Median timing error is 6–8 min at most ports and about 17 min at Al Khor. Ras Laffan was fitted to a global tide model, so it is approximate.
+- **Tides** are computed on the device from harmonic constants (`data/stations.json`). The constants were fitted to the Qatar Meteorology Department's published high/low times. Median timing error is 6–8 min at most ports and about 17 min at Al Khor. Ras Laffan was fitted to a global tide model, so it is approximate. Halul has no tide table at all: the phone works its tides out once from Open-Meteo's ocean-model sea level and then keeps them offline (approximate).
 - **Heights** in metres are approximate (≈), above chart datum.
 - **Weather and sea state:** [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
 - **Prayer times:** Qatar Calendar House times (Fajr 18°, Isha = Maghrib + 90 min). Doha and the east coast from Al Wakrah to Al Khor show Doha's official times; elsewhere they are computed for your position. They match QCH's 2026 Doha tables to the minute on 96–99 % of days, never more than 1 min out.
