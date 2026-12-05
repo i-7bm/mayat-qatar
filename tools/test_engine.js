@@ -53,3 +53,23 @@ if (bad) { console.error('\nFAIL: a port has a median error above 20 min'); proc
   console.log(`moon: main phases within ${worst.toFixed(0)} min, rise/set within ${worstRS.toFixed(0)} min`);
   if (worst > 10 || worstRS > 6) { console.error('FAIL: moon phases or rise/set drifted'); process.exit(1); }
 }
+
+// Knot step pictures: every step either has no picture or draws one, and each knot's steps draw quickly
+{
+  const figs = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'knot_figs.json'), 'utf8'));
+  const knots = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'knots.json'), 'utf8'));
+  let n = 0, slow = ['', 0];
+  for (const k of knots) {
+    const f = figs[k.id];
+    if (!f) continue;
+    if (f.S.length !== k.steps.en.length) { console.error('FAIL: knot pictures vs steps', k.id); process.exit(1); }
+    const t0 = Date.now();
+    f.S.forEach((s, i) => {
+      const o = c.kfSvg(f, i, '');
+      if (s && !(o.startsWith('<svg') && o.includes('<path') && !o.includes('NaN'))) { console.error('FAIL: knot picture', k.id, i + 1); process.exit(1); }
+      if (s) n++;
+    });
+    if (Date.now() - t0 > slow[1]) slow = [k.id, Date.now() - t0];
+  }
+  console.log(`knots: ${n} step pictures drawn, slowest knot ${slow[0]} ${slow[1]} ms`);
+}

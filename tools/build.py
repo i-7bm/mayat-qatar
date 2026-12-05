@@ -48,6 +48,17 @@ def knots_js():
         st = k["steps"]
         assert st["ar"] and len(st["ar"]) == len(st["en"]), (k["id"], "steps")
         assert all(x.strip() for x in st["ar"] + st["en"]), (k["id"], "empty step")
+    # step pictures, made by tools/knot_figs.py: one entry per step (null = no picture for that step)
+    figs = json.loads(read(DATA, "knot_figs.json"))
+    for k in knots:
+        f = figs.pop(k["id"], None)
+        if not f:
+            continue
+        assert len(f["S"]) == len(k["steps"]["en"]), (k["id"], "pictures vs steps")
+        for s in f["S"]:
+            assert s is None or all(r in f["R"] for r in s["v"]), (k["id"], "unknown strand")
+        k["fig"] = f
+    assert not figs, ("pictures for unknown knots", list(figs))
     return json.dumps(knots, ensure_ascii=False, separators=(",", ":"))
 
 

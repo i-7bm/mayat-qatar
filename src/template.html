@@ -28,6 +28,7 @@
   --haml: #ff9a52; --fasad: #3fd0c0; --night: rgba(0,0,0,.25); --focus: #7cc4ff;
   --warn-bg: #2a1f0e; --warn-rule: #5c4118; --warn-ink: #ffc47e;
   --b1: #4fd18b; --b2: #c9d84e; --b3: #f6c318; --b4: #ff9a4d; --b5: #ff5f5f;
+  --kf-bg: #12253f; --kf-sh: #1f3a5c;
   --font-num: "Barlow Condensed", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
   --font-ui: "Readex Pro", "Geeza Pro", "Segoe UI", Tahoma, system-ui, sans-serif;
 }
@@ -40,6 +41,7 @@
     --accent-text: #866000; --night: rgba(8,32,42,.06); --focus: #0b63ce;
     --warn-bg: #fff2df; --warn-rule: #ebc086; --warn-ink: #7a4100;
     --haml: #c4511f; --fasad: #0f8f82;
+    --kf-bg: #e7eef6; --kf-sh: #bccbdc;
   }
 }
 :root[data-theme="light"] {
@@ -50,6 +52,7 @@
   --accent-text: #866000; --night: rgba(8,32,42,.06); --focus: #0b63ce;
   --warn-bg: #fff2df; --warn-rule: #ebc086; --warn-ink: #7a4100;
   --haml: #c4511f; --fasad: #0f8f82;
+  --kf-bg: #e7eef6; --kf-sh: #bccbdc;
 }
 * { box-sizing: border-box; min-width: 0; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--topo);
@@ -335,6 +338,12 @@ label.f { display: flex; flex-direction: column; gap: 5px; font-size: 13px; colo
 .kn-use { margin: 10px 0 0; font-size: 15px; line-height: 1.6; }
 .ksteps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: ks; }
 .ksteps li { counter-increment: ks; position: relative; padding-inline-start: 40px; min-height: 30px; font-size: 16px; line-height: 1.65; }
+.ksteps .kf { display: block; width: calc(100% + 40px); height: auto; margin: 10px 0 4px; margin-inline-start: -40px; border-radius: 12px; background: var(--kf-bg); }
+.kf .kf-gap { stroke: var(--kf-bg); }
+.kf .kf-dot { fill: var(--kf-bg); }
+.kf .kf-sh { fill: var(--kf-sh); }
+.kf .kf-arr { fill: none; stroke: var(--accent-text); stroke-width: 2.2; stroke-dasharray: 5 4; stroke-linecap: round; }
+.kf .kf-head { fill: var(--accent-text); }
 .ksteps li::before { content: counter(ks); position: absolute; inset-inline-start: 0; top: 1px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-family: var(--font-num); font-weight: 700; font-size: 16px; }
 
 /* Trolling */

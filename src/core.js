@@ -336,6 +336,108 @@ function hamlFasad(hd) {
   return { kind: 'haml', day: 1, len: 8 };
 }
 
+/* ---- Knot pictures ----
+   A strand is a smooth curve through [x, y, depth] points (Catmull-Rom). Where two strands cross on screen, the one
+   with the larger depth is drawn over the other, with a thin gap in the background colour. Each strand is cut into
+   pieces halfway between its crossings, so every piece holds one crossing and the pieces can be drawn in depth order.
+   A figure: { h: height (width is 320), R: { id: { c: colour key, w: width, p: points, cl: closed, f: [start free, end free] } },
+   sh: [static shapes], S: [per step: { v: { id: last point shown (-1 = all, may be fractional) }, a: [arrows as [x, y] lists] }] } */
+const KF_COL = { a: ['#f4b942', '#8a5a08'], b: ['#72c6f2', '#1d5b80'], r: ['#e9d6a8', '#7a663b'], r2: ['#e2775a', '#79301f'],
+  w: ['#d3dce4', '#5b6875'], m: ['#aeb9c5', '#44515f'], p: ['#9c7b55', '#4c3721'] };
+function kfCurve(P, upto, closed) {
+  const n = P.length, out = [];
+  const g = i => closed ? P[((i % n) + n) % n] : i < 0 ? P[0].map((v, k) => 2 * v - P[1][k]) : i >= n ? P[n - 1].map((v, k) => 2 * v - P[n - 2][k]) : P[i];
+  const end = closed ? n : upto < 0 ? n - 1 : Math.min(upto, n - 1);
+  const cr = (a, b, c, d, t) => { const t2 = t * t, t3 = t2 * t;
+    return [0, 1, 2].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3)); };
+  for (let i = 0; i < end; i++) {
+    const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2), last = Math.min(1, end - i);
+    const k = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * last / 3));
+    for (let s = 0; s < k; s++) out.push(cr(p0, p1, p2, p3, s / k * last));
+    if (i + 1 >= end) out.push(cr(p0, p1, p2, p3, last));
+  }
+  return out.length ? out : [P[0].slice()];
+}
+function kfHit(p, q, r, s) {
+  const dx = q[0] - p[0], dy = q[1] - p[1], ex = s[0] - r[0], ey = s[1] - r[1], d = dx * ey - dy * ex;
+  if (Math.abs(d) < 1e-9) return null;
+  const t = ((r[0] - p[0]) * ey - (r[1] - p[1]) * ex) / d, u = ((r[0] - p[0]) * dy - (r[1] - p[1]) * dx) / d;
+  return t >= 0 && t < 1 && u >= 0 && u < 1 ? [t, u] : null;
+}
+function kfSvg(fig, si, label) {
+  const st = fig.S[si];
+  if (!st) return '';
+  const f1 = v => Math.round(v * 10) / 10, ropes = [];
+  for (const id in st.v) {
+    const R = fig.R[id], cut = st.v[id];
+    const pts = kfCurve(R.p, R.cl ? -1 : cut, R.cl);
+    if (R.cl) pts.push(pts[0].slice());
+    const n = R.p.length, f = R.f || [0, 0];
+    ropes.push({ R, pts, cr: [], f0: !!f[0], f1: !R.cl && (!!f[1] || (cut >= 0 && cut < n - 1)) });
+  }
+  // crossings, with the depth of each strand there
+  for (let a = 0; a < ropes.length; a++) for (let b = a; b < ropes.length; b++) {
+    const A = ropes[a].pts, B = ropes[b].pts;
+    for (let i = 0; i < A.length - 1; i++) {
+      const p = A[i], q = A[i + 1], x0 = Math.min(p[0], q[0]), x1 = Math.max(p[0], q[0]), y0 = Math.min(p[1], q[1]), y1 = Math.max(p[1], q[1]);
+      for (let j = a === b ? i + 3 : 0; j < B.length - 1; j++) {
+        const r = B[j], s = B[j + 1];
+        if (Math.max(r[0], s[0]) < x0 || Math.min(r[0], s[0]) > x1 || Math.max(r[1], s[1]) < y0 || Math.min(r[1], s[1]) > y1) continue;
+        if (a === b && ropes[a].R.cl && i === 0 && j >= A.length - 3) continue;
+        const h = kfHit(p, q, r, s);
+        if (!h) continue;
+        ropes[a].cr.push([i + h[0], p[2] + (q[2] - p[2]) * h[0]]);
+        ropes[b].cr.push([j + h[1], r[2] + (s[2] - r[2]) * h[1]]);
+      }
+    }
+  }
+  // pieces: cut halfway between crossings; each piece is drawn at the depth of its crossing
+  const pieces = [];
+  for (const r of ropes) {
+    const c = r.cr.sort((x, y) => x[0] - y[0]), n = r.pts.length - 1;
+    if (!c.length) { pieces.push({ r, a: 0, b: n, z: r.pts.reduce((s, p) => s + p[2], 0) / r.pts.length }); continue; }
+    let a = 0;
+    c.forEach((x, i) => { const b = i + 1 < c.length ? (x[0] + c[i + 1][0]) / 2 : n; pieces.push({ r, a, b, z: x[1] }); a = b; });
+  }
+  pieces.sort((x, y) => x.z - y.z);
+  const at = (P, t) => { const i = Math.min(P.length - 2, Math.floor(t)), u = t - i; return [P[i][0] + (P[i + 1][0] - P[i][0]) * u, P[i][1] + (P[i + 1][1] - P[i][1]) * u]; };
+  // each piece is drawn four times: a gap in the background colour, the dark edge, the rope colour and a soft highlight.
+  // Plain paths (not <use>) keep phones fast; the outline is written as short relative steps to keep the markup small.
+  const simp = pts => { const out = [pts[0]];      // drop points that lie on the line through their neighbours
+    for (let i = 1; i < pts.length - 1; i++) { const a = out[out.length - 1], b = pts[i], c = pts[i + 1], dx = c[0] - a[0], dy = c[1] - a[1];
+      if (Math.abs((b[0] - a[0]) * dy - (b[1] - a[1]) * dx) > 0.12 * (Math.hypot(dx, dy) || 1)) out.push(b); }
+    out.push(pts[pts.length - 1]); return out; };
+  const rel = pts => { let x = Math.round(pts[0][0] * 10), y = Math.round(pts[0][1] * 10), d = `M${x / 10} ${y / 10}l`;
+    for (let i = 1; i < pts.length; i++) { const nx = Math.round(pts[i][0] * 10), ny = Math.round(pts[i][1] * 10);
+      d += (i > 1 ? ' ' : '') + (nx - x) / 10 + ' ' + (ny - y) / 10; x = nx; y = ny; }
+    return d.replace(/(^|[ l-])0\./g, '$1.').replace(/ -/g, '-'); };
+  let o = '';
+  for (const sh of fig.sh || []) o += sh[0] === 'rect' ? `<rect class="kf-sh" x="${sh[1]}" y="${sh[2]}" width="${sh[3]}" height="${sh[4]}" rx="${sh[5] || 0}"/>` : `<path class="kf-sh" d="${sh[1]}"/>`;
+  for (const pc of pieces) {
+    const P = pc.r.pts, w = pc.r.R.w, col = KF_COL[pc.r.R.c] || KF_COL.a;
+    if (P.length < 2) continue;
+    const pts = [at(P, pc.a)];
+    for (let i = Math.floor(pc.a) + 1; i < pc.b; i++) pts.push(P[i]);
+    pts.push(at(P, pc.b));
+    const d = rel(simp(pts));
+    const caps = [];
+    if (pc.a === 0 && pc.r.f0) caps.push(P[0]);
+    if (pc.b === P.length - 1 && pc.r.f1) caps.push(P[P.length - 1]);
+    const dot = (rr, cls, fill) => caps.map(c => `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(rr)}"${cls ? ` class="${cls}"` : ` fill="${fill}"`}/>`).join('');
+    o += `<path class="kf-gap" d="${d}" stroke-width="${f1(w + 5)}"/>${dot(w / 2 + 2.5, 'kf-dot')}`
+      + `<path d="${d}" stroke="${col[1]}" stroke-width="${f1(w + 1.6)}"/>${dot(w / 2 + 0.8, '', col[1])}`
+      + `<path d="${d}" stroke="${col[0]}" stroke-width="${w}"/>${dot(w / 2, '', col[0])}`
+      + (w >= 4 ? `<path d="${d}" stroke="#fff" stroke-opacity=".3" stroke-width="${f1(w * 0.32)}"/>` : '');
+  }
+  for (const A of st.a || []) {
+    const P = kfCurve(A.map(p => [p[0], p[1], 0]), -1, false), e = P[P.length - 1], b = P[Math.max(0, P.length - 4)];
+    const ang = Math.atan2(e[1] - b[1], e[0] - b[0]), hd = k => [e[0] - 9 * Math.cos(ang + k), e[1] - 9 * Math.sin(ang + k)];
+    o += `<path class="kf-arr" d="M${P.map(p => f1(p[0]) + ' ' + f1(p[1])).join('L')}"/>`
+      + `<path class="kf-head" d="M${f1(e[0])} ${f1(e[1])}L${hd(0.45).map(f1).join(' ')}L${hd(-0.45).map(f1).join(' ')}Z"/>`;
+  }
+  return `<svg class="kf" viewBox="0 0 320 ${fig.h || 150}" role="img"${label ? ` aria-label="${String(label).replace(/"/g, '&quot;')}"` : ' aria-hidden="true"'}><g fill="none" stroke-linejoin="round">${o}</g></svg>`;
+}
+
 /* ---- Geo ---- */
 const KAABA = [21.422487, 39.826206];
 function bearingTo(lat1, lon1, lat2, lon2) {
@@ -397,4 +499,4 @@ function fmtCoord(v, isLat, mode) {
   if (mi === 60) { mi = 0; dg += 1; }
   return `${dg}° ${String(mi).padStart(2, '0')}′ ${sec.padStart(4, '0')}″ ${h}`;
 }
-if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, fitTide, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, moonPos, moonPhaseIdx, nextPhase, moonEvents, dayMove, currentStrength, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, DAY, HOUR };
+if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, fitTide, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, moonPos, moonPhaseIdx, nextPhase, moonEvents, dayMove, currentStrength, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, kfSvg, kfCurve, DAY, HOUR };

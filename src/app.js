@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.10';
+const VERSION = '1.11';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1098,6 +1098,8 @@ function vTools() {
 }
 /* ================= knots: list by kind, then one knot's steps ================= */
 let knotSel = null, knotCat = 'all';
+const kfMemo = {};   // step pictures only depend on the knot and the step (colours come from CSS), so draw each once
+const knotPic = (k, i) => k.fig ? (kfMemo[k.id + ':' + i] || (kfMemo[k.id + ':' + i] = kfSvg(k.fig, i, ''))) : '';
 function knotsHtml() {
   const L = S.lang, O = L === 'ar' ? 'en' : 'ar', odir = O === 'ar' ? 'rtl' : 'ltr';
   const catTxt = c => t(c === 'all' ? 'kAll' : c === 'fish' ? 'kFish' : 'kBoat');
@@ -1110,7 +1112,7 @@ function knotsHtml() {
       <div class="kn-o" dir="${odir}">${esc(k.name[O])}</div>
       <p class="kn-use">${esc(k.use[L])}</p>
     </section>
-    <section class="card"><h2>${esc(t('kSteps'))}</h2><ol class="ksteps">${k.steps[L].map(s => `<li>${esc(s)}</li>`).join('')}</ol></section>
+    <section class="card"><h2>${esc(t('kSteps'))}</h2><ol class="ksteps">${k.steps[L].map((s, i) => `<li>${esc(s)}${knotPic(k, i)}</li>`).join('')}</ol></section>
     <p class="note" style="margin:0"><b>${esc(t('kTip'))}:</b> ${esc(k.tip[L])}</p>
     <div class="btns" style="margin-top:0"><a class="btn" href="${esc(yt)}" target="_blank" rel="noopener">${I.play}<span>${esc(t('kVideo'))}</span></a></div>
     <p class="foot">${esc(t('kTest'))}</p>`;
