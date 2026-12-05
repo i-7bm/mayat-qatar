@@ -26,3 +26,30 @@ const hm = ms => { const q = c.qParts(ms); return String(q.hh).padStart(2, '0') 
 console.log('\ntoday (Qatar time)');
 for (const s of ST) console.log(s.id.padEnd(9), s.k ? c.tideExtremes(s, d0, d0 + 86400e3, 6).map(e => e.type + hm(e.t)).join(' ') : '(worked out on the phone)');
 if (bad) { console.error('\nFAIL: a port has a median error above 20 min'); process.exit(1); }
+
+// Current strength: inside 0..1 and stronger on haml days than on fasad days at Doha (2026)
+{
+  const doha = ST.find(s => s.id === 'doha'), sum = { haml: [0, 0], fasad: [0, 0] };
+  for (let d = Date.UTC(2026, 0, 1) - 3 * 3600e3; d < Date.UTC(2027, 0, 1) - 3 * 3600e3; d += 86400e3) {
+    const q = c.qParts(d + 12 * 3600e3), k = c.hamlFasad(c.hijriOf(q.y, q.m, q.d, 0).d).kind, v = c.currentStrength(doha, d);
+    if (!(v > 0 && v <= 1)) { console.error('FAIL: current strength out of range', v); process.exit(1); }
+    sum[k][0] += v; sum[k][1]++;
+  }
+  const h = sum.haml[0] / sum.haml[1], f = sum.fasad[0] / sum.fasad[1];
+  console.log(`\ncurrent strength at Doha, 2026 average: haml ${(h * 100).toFixed(0)}%, fasad ${(f * 100).toFixed(0)}%`);
+  if (h <= f + 0.1) { console.error('FAIL: haml days should carry clearly stronger currents than fasad days'); process.exit(1); }
+}
+
+// Moon: main phases against published times (Qatar time), and rise/set against a published table for Umm Salal Muhammad
+{
+  const q = (y, m, d, hh, mi) => Date.UTC(y, m - 1, d, hh - 3, mi);
+  // USNO 2026 phases, UTC+3: full 1 May 20:23, last quarter 10 May 00:10, new 16 May 23:01, new 15 Jun 05:54, full 30 Jun 02:57, new 9 Dec 03:52
+  const phases = [[q(2026, 5, 1, 20, 23), 2], [q(2026, 5, 10, 0, 10), 3], [q(2026, 5, 16, 23, 1), 0], [q(2026, 6, 15, 5, 54), 0], [q(2026, 6, 30, 2, 57), 2], [q(2026, 12, 9, 3, 52), 0]];
+  let worst = 0;
+  for (const [t, i] of phases) { const p = c.nextPhase(t - 2 * 86400e3); worst = Math.max(worst, p.i === i ? Math.abs(p.t - t) / 60000 : 1e9); }
+  const rs = [[3, 'rise', 0, 51], [3, 'set', 12, 56], [4, 'rise', 1, 49], [4, 'set', 13, 30], [5, 'rise', 2, 46], [5, 'set', 14, 4]];
+  let worstRS = 0;
+  for (const [d, k, hh, mi] of rs) { const e = c.moonEvents(q(2026, 12, d, 0, 0), 25.4167, 51.4044); worstRS = Math.max(worstRS, Math.abs(e[k] - q(2026, 12, d, hh, mi)) / 60000); }
+  console.log(`moon: main phases within ${worst.toFixed(0)} min, rise/set within ${worstRS.toFixed(0)} min`);
+  if (worst > 10 || worstRS > 6) { console.error('FAIL: moon phases or rise/set drifted'); process.exit(1); }
+}

@@ -1,6 +1,6 @@
 # مايات قطر · Qatar Tides
 
-تطبيق ويب لصيادين قطر: الوقفة، السقي والثبر، أوقات المد والجزر مع رسم تسحبه وتعرف الوقت والمستوى بالضبط، الحمل والفساد، الرياح والطقس، أوقات الصلاة والقبلة، القمر والتاريخ الهجري، الإحداثيات والتحويل، حاسبة الترولنق، والعلامات.
+تطبيق ويب لصيادين قطر: الوقفة، السقي والثبر، أوقات المد والجزر مع رسم تسحبه وتعرف الوقت والمستوى بالضبط (يوم أو أسبوع)، الحمل والفساد وقوة التيار، الرياح والطقس وتوقع سبعة أيام، أوقات الصلاة والقبلة، القمر (شروقه وغروبه وأنشط وقت وتقويم القمر للشهر العربي)، الإحداثيات والتحويل، حاسبة الترولنق، والعلامات.
 
 **افتح التطبيق:** https://i-7bm.github.io/mayat-qatar/
 
@@ -14,10 +14,12 @@
 
 ## English
 
-A phone-first web app (installable PWA) for fishing in Qatar: waqfa countdown, rising/falling tide, a swipeable tide graph that reads the exact time and level under the cursor, haml/fasad, wind and weather, prayer times and qibla, moon and Hijri date, coordinates and a converter, a trolling line calculator, and saved marks.
+A phone-first web app (installable PWA) for fishing in Qatar: waqfa countdown, rising/falling tide, a swipeable tide graph (day or week) that reads the exact time and level under the cursor, haml/fasad and the day's current strength, wind, weather and a 7-day forecast, prayer times and qibla, the moon (rise, set, most active times, a Hijri-month moon calendar), coordinates and a converter, a trolling line calculator, and saved marks.
 
 - **Tides** are computed on the device from harmonic constants (`data/stations.json`). The constants were fitted to the Qatar Meteorology Department's published high/low times. Median timing error is 6–8 min at most ports and about 17 min at Al Khor. Ras Laffan was fitted to a global tide model, so it is approximate. Halul has no tide table at all: the phone works its tides out once from Open-Meteo's ocean-model sea level and then keeps them offline (approximate).
 - **Heights** in metres are approximate (≈), above chart datum.
+- **Current strength** is how far the water rises and falls that day, as a share of the strongest day of the year at the same port (tidal current follows the rate of change of the level). It is worked out from the tide, not measured.
+- **Moon** rise, set, transits and phases come from the main terms of Meeus' lunar theory: phases within a few minutes of USNO, rise and set within a few minutes of published tables. «Most active time» is the solunar major period, an hour either side of the moon passing overhead and underfoot.
 - **Weather and sea state:** [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
 - **Prayer times:** Qatar Calendar House times (Fajr 18°, Isha = Maghrib + 90 min). Doha and the east coast from Al Wakrah to Al Khor show Doha's official times; elsewhere they are computed for your position. They match QCH's 2026 Doha tables to the minute on 96–99 % of days, never more than 1 min out.
 
@@ -27,7 +29,7 @@ Not for navigation.
 
 ```
 python3 tools/build.py      # rebuild docs/ after editing src/ or data/
-node tools/test_engine.js   # check tide times against QMD
+node tools/test_engine.js   # check tide times against QMD, current strength and the moon
 ```
 
 GitHub Pages serves `docs/` from the `main` branch. See `CLAUDE.md` for how the code is laid out.

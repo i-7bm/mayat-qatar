@@ -1,8 +1,8 @@
 {
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
-const VERSION = '1.7';
-const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx2:';
+const VERSION = '1.8';
+const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -18,9 +18,14 @@ const STR = {
     saji: 'سقي ↑', thabar: 'ثبر ↓', sajiLong: 'الماية سقي (طالعة)', thabarLong: 'الماية ثبر (نازلة)',
     prev: 'السابقة {t}', next: 'الجاية {t}', high: 'مد', low: 'جزر', todayTides: 'مايات اليوم',
     haml: 'حمل', fasad: 'فساد', hamlD: 'تيار قوي', fasadD: 'تيار ضعيف', dayOf: 'اليوم {d} من {n}',
-    hijriLbl: 'الشهر العربي', moon: 'القمر', lit: 'مضاء {p}٪',
-    moonNames: ['محاق', 'هلال متزايد', 'تربيع أول', 'أحدب متزايد', 'بدر', 'أحدب متناقص', 'تربيع ثانٍ', 'هلال متناقص'],
+    hijriLbl: 'الشهر العربي', moon: 'القمر', lit: 'الإضاءة {p}٪',
+    moonNames: ['محاق', 'هلال متزايد', 'التربيع الأول', 'أحدب متزايد', 'بدر', 'أحدب متناقص', 'التربيع الأخير', 'هلال متناقص'],
     sun: 'الشمس', sunrise: 'الشروق', sunset: 'الغروب',
+    moonrise: 'شروق القمر', moonset: 'غروب القمر', active: 'أنشط وقت', nextPh: 'الطور الجاي', moonCal: 'تقويم القمر', ah: 'هـ',
+    calHint: 'اضغط على أي يوم تشوف ماياته.', prevMonth: 'الشهر السابق', nextMonth: 'الشهر الجاي', curStr: 'قوة التيار', pctV: '{p}٪',
+    dIn: ['اليوم', 'باكر', 'بعد يومين'], dInN: 'بعد {n} أيام', dInM: 'بعد {n} يوم', weekBtn: 'أسبوع',
+    vis: 'الرؤية', km: 'كم', pres: 'الضغط', mb: 'مليبار', sec: 'ث', week7: 'توقع سبعة أيام', wxOff: 'بدون اتصال', wxMore: 'تفاصيل الطقس',
+    wxc: { clear: 'صحو', mostly: 'صحو غالباً', partly: 'غائم جزئياً', cloudy: 'غائم', fog: 'ضباب', drizzle: 'رذاذ', rain: 'مطر', heavy: 'مطر غزير', showers: 'زخات مطر', storm: 'عاصفة رعدية', snow: 'ثلج' },
     wind: 'الرياح', windNow: 'الرياح الحين', gust: 'هبات', temp: 'الحرارة', hum: 'الرطوبة', waves: 'الموج', sst: 'حرارة البحر',
     period: 'الدورة', from: 'من {d}', updated: 'تحديث {t}', stale: 'محفوظ من {t} · بلا اتصال',
     wxLoading: 'جاري جلب الطقس…', wxErr: 'تعذّر جلب الطقس. تأكد من الاتصال بالإنترنت.', retry: 'إعادة المحاولة',
@@ -74,6 +79,11 @@ const STR = {
     hijriLbl: 'Hijri date', moon: 'Moon', lit: '{p}% lit',
     moonNames: ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'],
     sun: 'Sun', sunrise: 'Sunrise', sunset: 'Sunset',
+    moonrise: 'Moonrise', moonset: 'Moonset', active: 'Most active', nextPh: 'Next phase', moonCal: 'Moon calendar', ah: 'AH',
+    calHint: 'Tap a day to see its tides.', prevMonth: 'Previous month', nextMonth: 'Next month', curStr: 'Current', pctV: '{p}%',
+    dIn: ['today', 'tomorrow', 'in 2 days'], dInN: 'in {n} days', dInM: 'in {n} days', weekBtn: 'Week',
+    vis: 'Visibility', km: 'km', pres: 'Pressure', mb: 'hPa', sec: 's', week7: '7-day forecast', wxOff: 'Offline', wxMore: 'Weather details',
+    wxc: { clear: 'Clear', mostly: 'Mostly clear', partly: 'Partly cloudy', cloudy: 'Cloudy', fog: 'Fog', drizzle: 'Drizzle', rain: 'Rain', heavy: 'Heavy rain', showers: 'Showers', storm: 'Thunderstorm', snow: 'Snow' },
     wind: 'Wind', windNow: 'Wind now', gust: 'gusts', temp: 'Temp', hum: 'Humidity', waves: 'Waves', sst: 'Sea temp',
     period: 'period', from: 'from {d}', updated: 'Updated {t}', stale: 'Saved {t} · offline',
     wxLoading: 'Loading weather…', wxErr: "Couldn't load the weather. Check your connection.", retry: 'Try again',
@@ -127,7 +137,7 @@ const HMONTHS = {
 };
 
 /* ================= settings ================= */
-const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0, prayGps: false,
+const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0, prayGps: false, zoom: 'day',
   troll: { tab: 'spoon', depthUnit: 'm', rods: null } };
 function loadS() {
   let s = null;
@@ -139,6 +149,7 @@ function loadS() {
   if (!['auto', 'dark', 'light'].includes(o.theme)) o.theme = 'auto';
   if (!['kn', 'kmh', 'ms'].includes(o.wind)) o.wind = 'kn';
   o.hadj = [-1, 0, 1].includes(o.hadj) ? o.hadj : 0;
+  if (!['day', 'week'].includes(o.zoom)) o.zoom = 'day';
   o.tday = 0;
   if (!o.troll || typeof o.troll !== 'object') o.troll = Object.assign({}, DEF.troll);
   return o;
@@ -208,6 +219,8 @@ const I = {
   arrDown: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5.5 12.5 12 19l6.5-6.5"/></svg>',
   rise: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17a5 5 0 0 1 10 0"/><path d="M3 17h18M12 3.5v6M9 6.5l3-3 3 3"/></svg>',
   set: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17a5 5 0 0 1 10 0"/><path d="M3 17h18M12 3.5v6M9 6.5l3 3 3-3"/></svg>',
+  mrise: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M15.5 6.5a5.2 5.2 0 1 0 3.6 8.4 4.3 4.3 0 0 1-3.6-8.4z"/><path d="M6.5 16V9M4.2 11.3 6.5 9l2.3 2.3"/></svg>',
+  mset: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M15.5 6.5a5.2 5.2 0 1 0 3.6 8.4 4.3 4.3 0 0 1-3.6-8.4z"/><path d="M6.5 9v7M4.2 13.7 6.5 16l2.3-2.3"/></svg>',
   tides: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 9c2.5 0 2.5-2.5 5-2.5S9.5 9 12 9s2.5-2.5 5-2.5S19.5 9 22 9"/><path d="M2 15c2.5 0 2.5-2.5 5-2.5S9.5 15 12 15s2.5-2.5 5-2.5 2.5 2.5 5 2.5"/></svg>',
   weather: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h8"/></svg>',
   prayer: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/><path d="M4 10.5l8 4 8-4"/></svg>',
@@ -219,16 +232,28 @@ function arrowSvg(deg, size) {
   // wind "from" deg: arrow points downwind
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="transform:rotate(${(deg + 180) % 360}deg)" aria-hidden="true"><path d="M12 3l5 9h-3.4v9h-3.2v-9H7z" fill="currentColor"/></svg>`;
 }
+// moon disc: lit part (waxing lit on the right, as seen from the northern hemisphere) and a few faint craters
 function moonSvg(k, waxing, size) {
   const r = 10, cx = 12, cy = 12, rx = Math.abs(1 - 2 * k) * r;
   const outer = waxing ? 1 : 0, inner = waxing ? (k < 0.5 ? 0 : 1) : (k < 0.5 ? 1 : 0);
-  const lit = k > 0.985 ? `<circle cx="12" cy="12" r="10" fill="#f3e7b4"/>` : k < 0.015 ? '' :
-    `<path d="M${cx} ${cy - r} A${r} ${r} 0 0 ${outer} ${cx} ${cy + r} A${rx.toFixed(2)} ${r} 0 0 ${inner} ${cx} ${cy - r}Z" fill="#f3e7b4"/>`;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#22343b" stroke="var(--rule)"/>${lit}</svg>`;
+  const lit = k > 0.985 ? `<circle cx="12" cy="12" r="10" fill="#f1e6c2"/>` : k < 0.015 ? '' :
+    `<path d="M${cx} ${cy - r} A${r} ${r} 0 0 ${outer} ${cx} ${cy + r} A${rx.toFixed(2)} ${r} 0 0 ${inner} ${cx} ${cy - r}Z" fill="#f1e6c2"/>`;
+  return `<svg class="moon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#18263d" stroke="var(--rule)" stroke-width=".8"/>${lit}`
+    + '<g fill="#7d879a" opacity=".42"><circle cx="8.3" cy="9" r="1.9"/><circle cx="14.8" cy="14.6" r="1.5"/><circle cx="10.4" cy="16.3" r="1"/><circle cx="15.3" cy="7.7" r="1.1"/><circle cx="6.5" cy="13.7" r=".8"/></g></svg>';
 }
-function moonName(e) {
-  const i = e < 10 || e >= 350 ? 0 : e < 80 ? 1 : e < 100 ? 2 : e < 170 ? 3 : e < 190 ? 4 : e < 260 ? 5 : e < 280 ? 6 : 7;
-  return t('moonNames')[i];
+function moonName(e) { return t('moonNames')[moonPhaseIdx(e)]; }
+// "today", "tomorrow", "in 2 days", "in 5 days"
+function daysTxt(n) { return n < 3 ? t('dIn')[Math.max(0, n)] : t(n <= 10 ? 'dInN' : 'dInM', { n }); }
+// WMO weather code -> condition key, emoji and words
+function wxInfo(code, isDay) {
+  const c = code == null ? 3 : code, night = isDay === 0;
+  const k = c === 0 ? 'clear' : c === 1 ? 'mostly' : c === 2 ? 'partly' : c === 3 ? 'cloudy' : c === 45 || c === 48 ? 'fog'
+    : c >= 51 && c <= 57 ? 'drizzle' : c === 65 || c === 67 || c === 82 ? 'heavy' : c >= 61 && c <= 67 ? 'rain'
+    : c >= 80 && c <= 82 ? 'showers' : c >= 95 ? 'storm' : c >= 71 && c <= 86 ? 'snow' : 'cloudy';
+  const ico = { clear: night ? '\u{1F319}' : '☀️', mostly: night ? '\u{1F319}' : '\u{1F324}️', partly: night ? '☁️' : '⛅',
+    cloudy: '☁️', fog: '\u{1F32B}️', drizzle: '\u{1F326}️', rain: '\u{1F327}️', heavy: '\u{1F327}️',
+    showers: '\u{1F326}️', storm: '⛈️', snow: '❄️' }[k];
+  return { k, ico, txt: t('wxc')[k] };
 }
 
 /* ================= tide helpers ================= */
@@ -359,9 +384,10 @@ function scrubHtml(st, t0, t1, tStart) {
     </div>
     <div class="scrub-wrap" dir="ltr">
       <div class="scrub" data-s="sc" tabindex="0" role="slider" aria-label="${esc(t('scrubHint'))}"><div class="scrub-track" data-s="tr"><svg aria-hidden="true"></svg></div></div>
+      <div class="scrub-y" data-s="yax" aria-hidden="true"></div>
       <div class="scrub-cursor"></div><div class="scrub-dot" data-s="dot"></div>
     </div>
-    <div class="scrub-foot"><span class="small muted">${esc(t('scrubHint'))}</span><button type="button" class="btn sm" data-s="now">${esc(t('nowBtn'))}</button></div>
+    <div class="scrub-foot"><span class="small muted">${esc(t('scrubHint'))}</span><span class="bt"><button type="button" class="btn sm" data-s="zoom" aria-pressed="${S.zoom === 'week'}">${esc(t('weekBtn'))}</button><button type="button" class="btn sm" data-s="now">${esc(t('nowBtn'))}</button></span></div>
     ${st.hm ? `<p class="small muted" style="margin:6px 0 0">${esc(t('heightsNote'))}</p>` : ''}
   </div>`;
 }
@@ -370,42 +396,67 @@ function mountScrub(root, st, t0, t1, tStart) {
   const q = k => root.querySelector(`[data-s="${k}"]`);
   const sc = q('sc'), tr = q('tr'), svg = tr.querySelector('svg'), dot = q('dot');
   const key = S.tab + ':' + t0, mem = scrubMem[key] || (scrubMem[key] = { moved: false, cur: 0 });
-  const ext = tideExtremes(st, t0 - 12 * HOUR, t1 + 12 * HOUR, 6);
+  const ext = tideExtremes(st, t0 - 4 * DAY, t1 + 4 * DAY, 6);
   const rg = tideRange(st), span = rg.hi - rg.lo;
   const H = 214, AX = 24, padT = 54, padB = AX + 44;      // AX: hour axis band at the bottom
-  let PXD = 600, padL = 0, cur = Math.min(t1, Math.max(t0, mem.moved ? mem.cur : tStart)), raf = 0, user = false, lastW = 0, snap = null;
+  let PXD = 600, padL = 0, cur = Math.min(t1, Math.max(t0, mem.moved ? mem.cur : tStart)), raf = 0, user = false, lastW = 0, snap = null, week = S.zoom === 'week';
+  const uid = st.id + '-' + S.tab, base = H - AX;
   const xOf = ms => padL + (ms - t0) / DAY * PXD;
   const yOf = v => padT + (1 - (v - rg.lo) / span) * (H - padT - padB);
   const mtr = v => Math.max(0, st.hm[0] * v + st.hm[1]).toFixed(2);
+  // metre scale: dashed lines across the curve, labels fixed at the right edge
+  const grid = [];
+  if (st.hm) {
+    const m0 = st.hm[0] * rg.lo + st.hm[1], m1 = st.hm[0] * rg.hi + st.hm[1], stp = m1 - m0 > 2.6 ? 1 : 0.5;
+    for (let m = Math.ceil(Math.max(0, m0) / stp) * stp; m <= m1 + 1e-9; m += stp) grid.push({ m, y: yOf((m - st.hm[1]) / st.hm[0]) });
+  }
+  q('yax').innerHTML = grid.map(g => `<span style="top:${g.y.toFixed(1)}px">${g.m % 1 ? g.m.toFixed(1) : g.m} ${esc(t('m'))}</span>`).join('');
   const txt = (x, y, str, o) => `<text x="${x.toFixed(1)}" y="${y}" font-size="${o.fs}" font-weight="${o.fw || 400}" fill="${o.c}" text-anchor="${o.a || 'middle'}" font-family="var(${o.f || '--font-num'})">${esc(str)}</text>`;
   function draw() {
-    const W = tr.clientWidth, now = Date.now(), xNow = now >= t0 && now <= t1 ? xOf(now) : -1e9;
-    let o = '';
-    for (let d = qMidnight(t0); d < t1 + DAY; d += DAY) {
+    // draw past both ends too, so the margins either side of the cursor are not blank
+    const W = tr.clientWidth, now = Date.now(), a0 = t0 - padL / PXD * DAY, a1 = t1 + padL / PXD * DAY, xNow = now >= a0 && now <= a1 ? xOf(now) : -1e9;
+    const grad = (id, c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(${c});stop-opacity:.34"/><stop offset="1" style="stop-color:var(${c});stop-opacity:.03"/></linearGradient>`;
+    let o = `<defs>${grad('gu-' + uid, '--up')}${grad('gd-' + uid, '--down')}</defs>`;
+    for (let d = qMidnight(a0); d < a1 + DAY; d += DAY) {
       const pt = prayerTimes(d, st.lat, st.lon);
       const a = Math.max(xOf(d), 0), b = xOf(pt.rise), c = xOf(pt.set), e = Math.min(xOf(d + DAY), W);
       if (b > a) o += `<rect x="${a.toFixed(1)}" y="0" width="${(b - a).toFixed(1)}" height="${H}" fill="var(--night)"/>`;
       if (e > c) o += `<rect x="${c.toFixed(1)}" y="0" width="${(e - c).toFixed(1)}" height="${H}" fill="var(--night)"/>`;
     }
-    let path = '', up = '', dn = '', dir = null, px = 0, py = 0, pv = null;
-    for (let ms = t0, i = 0; ms <= t1; ms += 10 * 60000, i++) {
+    for (const g of grid) o += `<line x1="0" x2="${W}" y1="${g.y.toFixed(1)}" y2="${g.y.toFixed(1)}" stroke="var(--rule)" stroke-width="1" stroke-dasharray="3 5"/>`;
+    // the curve in rising and falling runs: green line and fill while it rises, red while it falls
+    let up = '', dn = '', fu = '', fd = '', run = '', rx0 = 0, dir = null, px = 0, py = 0, pv = null;
+    const close = () => { const seg = `M${rx0} ${base}${run}L${px} ${base}Z`; if (dir === 'u') fu += seg; else fd += seg; };
+    for (let ms = Math.floor(a0 / 600000) * 600000; ms <= a1 + 600000; ms += 10 * 60000) {
       const v = tideAt(st, ms), x = xOf(ms).toFixed(1), y = yOf(v).toFixed(1);
-      path += (i ? 'L' : 'M') + x + ' ' + y;
       if (pv != null) {
         const d = v > pv ? 'u' : 'd';
-        if (d !== dir) { if (d === 'u') up += `M${px} ${py}`; else dn += `M${px} ${py}`; dir = d; }
+        if (d !== dir) {
+          if (dir) close();
+          run = `L${px} ${py}`; rx0 = px; dir = d;
+          if (d === 'u') up += `M${px} ${py}`; else dn += `M${px} ${py}`;
+        }
         if (d === 'u') up += `L${x} ${y}`; else dn += `L${x} ${y}`;
+        run += `L${x} ${y}`;
       }
       px = x; py = y; pv = v;
     }
-    o += `<path d="${path}L${xOf(t1).toFixed(1)} ${H - AX}L${xOf(t0).toFixed(1)} ${H - AX}Z" fill="var(--sea-fill)"/>`;
+    if (dir) close();
+    o += `<path d="${fu}" fill="url(#gu-${uid})"/><path d="${fd}" fill="url(#gd-${uid})"/>`;
     o += `<path d="${up}" fill="none" stroke="var(--up)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`;
     o += `<path d="${dn}" fill="none" stroke="var(--down)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`;
     o += `<line x1="0" x2="${W}" y1="${H - AX}" y2="${H - AX}" stroke="var(--rule)" stroke-width="1"/>`;
-    for (let d = qMidnight(t0); d < t1 + DAY; d += DAY) {
+    for (let d = qMidnight(a0); d < a1 + DAY; d += DAY) {
       const xm = xOf(d);
-      if (d > t0) o += `<line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="0" y2="${H}" stroke="var(--rule)" stroke-width="1.5"/>`;
-      if (d + DAY > t0 && d < t1) o += txt(xm + 8, 17, dateLbl(Math.max(d, t0) + 3 * HOUR, true), { fs: 12.5, fw: 600, c: 'var(--ink-soft)', a: 'start', f: '--font-ui' });
+      if (d > a0) o += `<line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="0" y2="${H}" stroke="var(--rule)" stroke-width="1.5"/>`;
+      if (week) {   // week view: weekday on top, date at the bottom, no hour ticks
+        const xc = xOf(d + 12 * HOUR), p = qParts(d + 12 * HOUR);
+        if (xc < -30 || xc > W + 30) continue;
+        o += txt(xc, 17, WEEKDAYS[S.lang][p.wd], { fs: 11, fw: 600, c: 'var(--ink-soft)', f: '--font-ui' });
+        if (Math.abs(xc - xNow) > 26) o += txt(xc, H - 7, String(p.d), { fs: 11.5, c: 'var(--ink-soft)' });
+        continue;
+      }
+      if (d + DAY > a0 && d < a1) o += txt(xm + 8, 17, dateLbl(d + 3 * HOUR, true), { fs: 12.5, fw: 600, c: 'var(--ink-soft)', a: 'start', f: '--font-ui' });
       for (let h = 3; h < 24; h += 3) {
         const xx = xOf(d + h * HOUR);
         if (xx < 0 || xx > W || Math.abs(xx - xNow) < 30) continue;
@@ -416,8 +467,9 @@ function mountScrub(root, st, t0, t1, tStart) {
     // high/low labels: time, then approx metres; skip a label that would crowd the previous one on the same side
     const last = { H: -1e9, L: -1e9 };
     for (const e of ext) {
-      if (e.t < t0 || e.t > t1) continue;
+      if (e.t < a0 || e.t > a1) continue;
       const xx = xOf(e.t), yy = yOf(e.h), up = e.type === 'H';
+      if (week) { o += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="2.4" fill="var(--ink)"/>`; continue; }
       o += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`;
       if (xx - last[e.type] < 62) continue;
       last[e.type] = xx;
@@ -434,7 +486,7 @@ function mountScrub(root, st, t0, t1, tStart) {
   function layout() {
     const vw = sc.clientWidth;
     if (!vw) return;
-    PXD = Math.round(Math.max(420, vw * 1.45));
+    PXD = week ? Math.max(36, vw / 7) : Math.round(Math.max(420, vw * 1.45));
     padL = vw / 2;
     tr.style.width = ((t1 - t0) / DAY * PXD + vw) + 'px';
     draw();
@@ -466,7 +518,7 @@ function mountScrub(root, st, t0, t1, tStart) {
   ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => sc.addEventListener(ev, () => { user = true; snap = null; }, { passive: true }));
   sc.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); }, { passive: true });
   sc.addEventListener('keydown', e => {
-    const step = (e.shiftKey ? HOUR : 10 * 60000) / DAY * PXD;
+    const step = (e.shiftKey ? (week ? 6 * HOUR : HOUR) : (week ? HOUR : 10 * 60000)) / DAY * PXD;
     if (e.key === 'ArrowRight') { sc.scrollLeft += step; e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { sc.scrollLeft -= step; e.preventDefault(); }
   });
@@ -476,6 +528,11 @@ function mountScrub(root, st, t0, t1, tStart) {
   sc.addEventListener('pointermove', e => { if (drag) sc.scrollLeft = drag.s - (e.clientX - drag.x); });
   const endDrag = () => { drag = null; sc.style.cursor = ''; };
   sc.addEventListener('pointerup', endDrag); sc.addEventListener('pointercancel', endDrag);
+  q('zoom').addEventListener('click', () => {
+    week = !week; S.zoom = week ? 'week' : 'day'; saveS();
+    q('zoom').setAttribute('aria-pressed', String(week));
+    layout();
+  });
   q('now').addEventListener('click', () => {
     const now = Date.now();
     mem.moved = false; user = false;
@@ -522,6 +579,39 @@ function openPorts() {
   const cur = $('sheet-box').querySelector('[aria-pressed="true"]') || $('sheet-box').querySelector('button');
   if (cur) cur.focus();
 }
+/* ================= moon calendar (sheet) ================= */
+let mcalOff = 0;   // Hijri months from the current one
+// Qatar midnight of day 1 of the Hijri month `off` months from now (follows the Hijri adjustment setting)
+function hMonthStart(off) {
+  const today0 = qMidnight(Date.now());
+  let d1 = today0 - (hijriOfMs(today0 + 12 * HOUR).d - 1) * DAY;
+  for (let i = 0; i < off; i++) { d1 += 29 * DAY; if (hijriOfMs(d1 + 12 * HOUR).d !== 1) d1 += DAY; }
+  for (let i = 0; i > off; i--) { const last = d1 - DAY; d1 = last - (hijriOfMs(last + 12 * HOUR).d - 1) * DAY; }
+  return d1;
+}
+function openMoonCal(focusSel) {
+  const d1 = hMonthStart(mcalOff), h1 = hijriOfMs(d1 + 12 * HOUR), today0 = qMidnight(Date.now());
+  const len = hijriOfMs(d1 + 29 * DAY + 12 * HOUR).d === 30 ? 30 : 29, mon = HMONTHS[S.lang][h1.m - 1];
+  let cells = '';
+  for (let i = 0; i < len; i++) {
+    // the moon of the night that opens this Hijri day (it starts at the sunset before), seen at midnight
+    const ms = d1 + i * DAY, mi = moonInfo(ms), nm = moonName(mi.elong), hf = hamlFasad(i + 1), now = ms === today0;
+    cells += `<button type="button" class="mday ${hf.kind}${now ? ' today' : ''}" data-mday="${ms}"${now ? ' aria-current="date"' : ''} aria-label="${esc(`${i + 1} ${mon}, ${dateLbl(ms, true)}: ${nm}, ${t(hf.kind)}`)}"><b>${i + 1}</b>${moonSvg(mi.illum, mi.waxing, 34)}<span>${esc(nm)}</span></button>`;
+  }
+  const ar = S.lang === 'ar';
+  $('sheet-box').innerHTML = `
+    <div class="mc-head">
+      <button type="button" class="icon-btn" data-mcal="-1" aria-label="${esc(t('prevMonth'))}">${ar ? I.prev : I.next}</button>
+      <div><h2 id="sheet-title">${esc(`${mon} ${h1.y} ${t('ah')}`)}</h2><span class="small muted">${esc(dateLbl(d1) + ' – ' + dateLbl(d1 + (len - 1) * DAY))}</span></div>
+      <button type="button" class="icon-btn" data-mcal="1" aria-label="${esc(t('nextMonth'))}">${ar ? I.next : I.prev}</button>
+    </div>
+    <div class="mgrid">${cells}</div>
+    <div class="mc-foot"><span class="legend"><i style="background:var(--haml)"></i>${esc(t('haml'))}<i style="background:var(--fasad)"></i>${esc(t('fasad'))}</span><span class="small muted">${esc(t('calHint'))}</span></div>
+    <button type="button" class="btn" data-act="close" style="width:100%;margin-top:12px">${esc(t('close'))}</button>`;
+  $('sheet').hidden = false;
+  const f = (focusSel && $('sheet-box').querySelector(focusSel)) || $('sheet-box').querySelector('.mday.today') || $('sheet-box').querySelector('[data-act="close"]');
+  if (f) f.focus({ preventScroll: true });
+}
 function render() {
   const fn = { today: vToday, tides: vTides, weather: vWeather, prayer: vPrayer, tools: vTools }[S.tab];
   if (figRO) figRO.disconnect();
@@ -558,16 +648,17 @@ function vToday() {
     const hij = hijriOfMs(now), hf = hamlFasad(hij.d);
     todayNext = null;
     afterHooks.push(() => loadWx(st, false, 'today'));
-    return `<div class="datebar"><span>${I.cal}${esc(dateLbl(now, true))}</span><i aria-hidden="true"></i><span>${I.moonSm}${esc(hij.d + ' ' + HMONTHS[S.lang][hij.m - 1])}</span></div>
+    return `<div class="datebar"><span>${I.cal}${esc(dateLbl(now, true))}</span><i aria-hidden="true"></i><button type="button" data-act="moon-cal">${I.moonSm}<span>${esc(hij.d + ' ' + HMONTHS[S.lang][hij.m - 1])}</span></button></div>
     ${dynCard(st)}
     <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <section class="tile ${hf.kind}"><div class="tl">${I.waveSm}<span>${esc(t('water'))}</span></div><b class="tv">${esc(t(hf.kind))}</b>${tileIcon(hf.kind)}<div class="tc">${esc(t('dayOf', { d: hf.day, n: hf.len }))}</div></section>
       <section class="tile wind" id="tile-wind"><div class="tl">${I.windSm}<span>${esc(t('windTile'))}</span></div><b class="tv" data-w="spd">–</b><div class="tico" data-w="rose">${roseSvg(null)}</div><div class="tc" data-w="dir">${esc(t('wxLoading'))}</div></section>
     </div>
+    ${wmCards(st, now, d0)}
     <p class="foot">${esc(t('disclaimer'))}</p>`;
   }
-  const w = waqfaState(st, now), ev = dayExtremes(st, d0);
-  const hij = hijriOfMs(now), hf = hamlFasad(hij.d), mo = moonInfo(now), pt = prayerTimes(d0, st.lat, st.lon);
+  const w = waqfaState(st, now), ev = dayExtremes(st, d0), cs = Math.round(currentStrength(st, d0) * 100);
+  const hij = hijriOfMs(now), hf = hamlFasad(hij.d);
   todayNext = w.next; todayPrev = w.prev;
   const frac = w.prev && w.next ? (now - w.prev.t) / (w.next.t - w.prev.t) : 0;
   const hi = ev.filter(e => e.type === 'H').sort((a, b) => b.h - a.h)[0], lo = ev.filter(e => e.type === 'L').sort((a, b) => a.h - b.h)[0];
@@ -575,7 +666,7 @@ function vToday() {
   afterHooks.push(() => loadWx(st, false, 'today'));
   return `
   <div class="datebar">
-    <span>${I.cal}${esc(dateLbl(now, true))}</span><i aria-hidden="true"></i><span>${I.moonSm}${esc(hij.d + ' ' + HMONTHS[S.lang][hij.m - 1])}</span>
+    <span>${I.cal}${esc(dateLbl(now, true))}</span><i aria-hidden="true"></i><button type="button" data-act="moon-cal">${I.moonSm}<span>${esc(hij.d + ' ' + HMONTHS[S.lang][hij.m - 1])}</span></button>
   </div>
   <div class="tiles">
     <section class="tile ${w.rising ? 'up' : 'down'}">
@@ -589,6 +680,8 @@ function vToday() {
       <b class="tv">${esc(t(hf.kind))}</b>
       ${tileIcon(hf.kind)}
       <div class="tc">${esc(t('dayOf', { d: hf.day, n: hf.len }))}</div>
+      <div class="tc cs">${esc(t('curStr'))} <b class="ltr">${esc(t('pctV', { p: cs }))}</b></div>
+      <div class="sbar" aria-hidden="true"><i style="width:${cs}%"></i></div>
     </section>
     <section class="tile wind" id="tile-wind">
       <div class="tl">${I.windSm}<span>${esc(t('windTile'))}</span></div>
@@ -615,14 +708,40 @@ function vToday() {
     <div class="events">${ev.map(e => `<div class="ev ${e.type}"><div class="t">${timeHtml(e.t)}</div><div class="k">${esc(t(e.type === 'H' ? 'high' : 'low'))}</div></div>`).join('')}</div>
     ${st.note ? `<p class="note small" style="margin:10px 0 0">${esc(t(st.note))}</p>` : ''}
   </section>
-  <section class="card sunmoon">
-    <div>${moonSvg(mo.illum, mo.waxing, 30)}<b class="nm">${esc(moonName(mo.elong))}</b><span>${esc(t('lit', { p: Math.round(mo.illum * 100) }))}</span></div>
-    <div>${I.rise}<b class="ltr">${esc(fmtT(pt.sunrise))}</b><span>${esc(t('sunrise'))}</span></div>
-    <div>${I.set}<b class="ltr">${esc(fmtT(pt.set))}</b><span>${esc(t('sunset'))}</span></div>
-  </section>
+  ${wmCards(st, now, d0)}
   <p class="foot">${esc(t('disclaimer'))} ${esc(t('worksOffline'))}</p>`;
 }
-// wind tile and today's wave range, once the weather arrives
+// two cards under the curve: the weather now (filled in by todayWx) and the moon (computed here, works offline)
+function wmCards(st, now, d0) {
+  const pt = prayerTimes(d0, st.lat, st.lon), mo = moonInfo(now), me = moonEvents(d0, st.lat, st.lon), np = nextPhase(now);
+  const tm = x => x == null ? '–' : `<span class="ltr">${esc(fmtT(x))}</span>`;
+  // solunar major periods: an hour either side of the moon passing overhead and underfoot
+  const act = [me.up, me.lo].filter(x => x != null).sort((a, b) => a - b)
+    .map(x => `<span class="ltr">${esc(fmtT(x - HOUR))} – ${esc(fmtT(x + HOUR))}</span>`).join('');
+  const kv = (k, w) => `<span class="kv"><small>${esc(t(k))}</small><b data-w="${w}">–</b></span>`;
+  return `<div class="wm">
+    <button type="button" class="card wxc" data-act="go-wx" id="wx-card">
+      <span class="ct2">${I.weather}<span>${esc(t('weather'))}</span></span>
+      <span class="wx-ico" data-w="ico" aria-hidden="true"></span>
+      <span class="wx-t" data-w="temp">–</span>
+      <span class="wx-c" data-w="cond">${esc(t('wxLoading'))}</span>
+      <span class="pair2"><span>${I.rise}<small>${esc(t('sunrise'))}</small><b>${tm(pt.sunrise)}</b></span><span>${I.set}<small>${esc(t('sunset'))}</small><b>${tm(pt.set)}</b></span></span>
+      ${kv('pres', 'pres')}${kv('hum', 'hum')}${kv('sst', 'sst')}
+      <span class="more">${esc(t('wxMore'))}</span>
+    </button>
+    <button type="button" class="card mnc" data-act="moon-cal">
+      <span class="ct2">${I.moonSm}<span>${esc(t('moon'))}</span></span>
+      ${moonSvg(mo.illum, mo.waxing, 50)}
+      <b class="mn-n">${esc(moonName(mo.elong))}</b>
+      <span class="wx-c">${esc(t('lit', { p: Math.round(mo.illum * 100) }))}</span>
+      <span class="pair2"><span>${I.mrise}<small>${esc(t('moonrise'))}</small><b>${tm(me.rise)}</b></span><span>${I.mset}<small>${esc(t('moonset'))}</small><b>${tm(me.set)}</b></span></span>
+      <span class="kv col"><small>${esc(t('active'))}</small><b class="acts">${act || '–'}</b></span>
+      <span class="kv col"><small>${esc(t('nextPh'))}</small><b>${esc(t('moonNames')[np.i * 2])} · ${esc(daysTxt(Math.round((qMidnight(np.t) - d0) / DAY)))}</b></span>
+      <span class="more">${esc(t('moonCal'))}</span>
+    </button>
+  </div>`;
+}
+// wind tile, weather card and today's wave range, once the weather arrives
 function todayWx(d) {
   const tile = $('tile-wind');
   if (tile) {
@@ -630,6 +749,18 @@ function todayWx(d) {
     tile.querySelector('[data-w="spd"]').innerHTML = kn == null ? '–' : `${windVal(kn)}<small>${esc(windUnit())}</small>`;
     tile.querySelector('[data-w="rose"]').innerHTML = roseSvg(dir == null ? null : dir);
     tile.querySelector('[data-w="dir"]').innerHTML = dir == null ? esc(t('wxErr')) : `${esc(dirName(dir))}<br>${esc(t('gust'))} <span class="ltr">${windVal(c.wind_gusts_10m || 0)}</span>`;
+  }
+  const card = $('wx-card');
+  if (card) {
+    const q = k => card.querySelector(`[data-w="${k}"]`), c = d && d.f && d.f.current, mc = d && d.m && d.m.current;
+    if (c) {
+      const wi = wxInfo(c.weather_code, c.is_day);
+      q('ico').textContent = wi.ico; q('cond').textContent = wi.txt;
+      q('temp').innerHTML = c.temperature_2m != null ? `<span class="ltr">${Math.round(c.temperature_2m)}°</span>` : '–';
+      q('pres').innerHTML = c.pressure_msl != null ? `<span class="ltr">${Math.round(c.pressure_msl)}</span> ${esc(t('mb'))}` : '–';
+      q('hum').innerHTML = c.relative_humidity_2m != null ? `<span class="ltr">${esc(t('pctV', { p: Math.round(c.relative_humidity_2m) }))}</span>` : '–';
+      q('sst').innerHTML = mc && mc.sea_surface_temperature != null ? `<span class="ltr">${Math.round(mc.sea_surface_temperature)}°</span>` : '–';
+    } else q('cond').textContent = t('wxOff');
   }
   const wv = document.querySelector('[data-w="waves"] b');
   if (wv) {
@@ -650,7 +781,7 @@ function vTides() {
     const di = d0 + i * DAY, h = hijriOfMs(di + 12 * HOUR), f = hamlFasad(h.d);
     week.push(`<button type="button" class="wday" data-day="${S.tday + i}" ${i === 0 ? 'aria-current="true"' : ''}>
       <div class="row"><b>${esc(dateLbl(di, true))}</b><span class="tag ${f.kind}" style="font-size:12px;padding:1px 8px">${esc(t(f.kind))}</span></div>
-      <div class="row small muted"><span>${esc(hijriLbl(h))}</span></div>
+      <div class="row small muted"><span>${esc(hijriLbl(h))}</span><span>${esc(t('curStr'))} <span class="ltr">${esc(t('pctV', { p: Math.round(currentStrength(st, di) * 100) }))}</span></span></div>
       <div class="times">${dayExtremes(st, di).map(e => `<span class="${e.type}">${e.type === 'H' ? '▲' : '▼'} <span class="ltr">${esc(fmtT(e.t))}</span></span>`).join('')}</div>
       ${fig(st, di, true, '')}
     </button>`);
@@ -659,7 +790,7 @@ function vTides() {
   <section class="card">
     <div class="datenav">
       <button type="button" class="icon-btn" data-shift="-1" aria-label="${S.lang === 'ar' ? 'اليوم السابق' : 'Previous day'}">${S.lang === 'ar' ? I.prev : I.next}</button>
-      <div class="mid"><b>${esc(dateLbl(d0, true))}</b><span class="small muted">${esc(hijriLbl(hij))} · <span style="color:var(--${hf.kind})">${esc(t(hf.kind))}</span></span></div>
+      <div class="mid"><b>${esc(dateLbl(d0, true))}</b><span class="small muted">${esc(hijriLbl(hij))} · <span style="color:var(--${hf.kind})">${esc(t(hf.kind))}</span> · ${esc(t('curStr'))} <span class="ltr">${esc(t('pctV', { p: Math.round(currentStrength(st, d0) * 100) }))}</span></span></div>
       <button type="button" class="icon-btn" data-shift="1" aria-label="${S.lang === 'ar' ? 'اليوم التالي' : 'Next day'}">${S.lang === 'ar' ? I.next : I.prev}</button>
     </div>
     ${S.tday !== 0 ? `<div style="text-align:center;margin-top:8px"><button type="button" class="btn sm" data-shift="0">${esc(t('today'))}</button></div>` : ''}
@@ -675,7 +806,7 @@ function vTides() {
 /* ================= Weather ================= */
 const wxMem = {};
 function wxUrls(st) {
-  const f = `https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&wind_speed_unit=kn&timezone=Asia%2FQatar&forecast_days=7`;
+  const f = `https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&current=temperature_2m,relative_humidity_2m,weather_code,is_day,pressure_msl,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&wind_speed_unit=kn&timezone=Asia%2FQatar&forecast_days=7`;
   const m = `https://marine-api.open-meteo.com/v1/marine?latitude=${st.mlat}&longitude=${st.mlon}&current=wave_height,wave_direction,wave_period,sea_surface_temperature&hourly=wave_height&daily=wave_height_max&timezone=Asia%2FQatar&forecast_days=7`;
   return { f, m };
 }
@@ -725,9 +856,8 @@ function nowIdx(times) {
   return i >= 0 ? i : 0;
 }
 function windNowBlock(d) {
-  const c = d.f.current || {}, mc = d.m && d.m.current ? d.m.current : {};
+  const c = d.f.current || {};
   const kn = c.wind_speed_10m, dir = c.wind_direction_10m, tier = bfTier(kn || 0);
-  const stamp = d.stale ? t('stale', { t: fmtT(d.at) }) : t('updated', { t: fmtT(d.at) });
   return `
     <div class="wind-now">
       <div class="arrow" style="color:${BF_COL[tier]}">${arrowSvg(dir || 0, 34)}</div>
@@ -735,16 +865,14 @@ function windNowBlock(d) {
         <div><span class="big ltr">${windVal(kn || 0)}</span> <span class="muted">${esc(windUnit())}</span> · <b>${esc(t('from', { d: dirName(dir || 0) }))}</b></div>
         <div class="small muted">${esc(t('gust'))} <span class="ltr">${windVal(c.wind_gusts_10m || 0)}</span> ${esc(windUnit())} · <span style="color:${BF_COL[tier]};font-weight:600">${esc(t('bf')[tier])}</span> · ${esc(t('bft', { n: beaufort(kn || 0) }))}</div>
       </div>
-    </div>
-    <div class="stats">
-      <div class="stat"><b class="ltr">${Math.round(c.temperature_2m)}°</b><span>${esc(t('temp'))}</span></div>
-      <div class="stat"><b class="ltr">${Math.round(c.relative_humidity_2m)}%</b><span>${esc(t('hum'))}</span></div>
-      <div class="stat"><b class="ltr">${mc.wave_height != null ? mc.wave_height.toFixed(1) : '–'}</b><span>${esc(t('waves'))} (${esc(t('m'))})</span></div>
-    </div>
-    <p class="small muted" style="margin:10px 0 0">${esc(stamp)}</p>`;
+    </div>`;
 }
 function wxFullHtml(d) {
-  const h = d.f.hourly, i0 = nowIdx(h.time), mh = d.m && d.m.hourly ? d.m.hourly : null;
+  const c = d.f.current || {}, mc = d.m && d.m.current ? d.m.current : {}, h = d.f.hourly, i0 = nowIdx(h.time), mh = d.m && d.m.hourly ? d.m.hourly : null;
+  const wi = wxInfo(c.weather_code, c.is_day), vis = c.visibility != null ? c.visibility : h.visibility ? h.visibility[i0] : null;
+  const stamp = d.stale ? t('stale', { t: fmtT(d.at) }) : t('updated', { t: fmtT(d.at) });
+  const deg = v => `<span class="ltr">${Math.round(v)}°</span>`, num = v => `<span class="ltr">${v}</span>`;
+  const row = (k, v) => `<div><span>${esc(t(k))}</span><b>${v}</b></div>`;
   let hours = '';
   for (let i = i0; i < Math.min(h.time.length, i0 + 48); i++) {
     const kn = h.wind_speed_10m[i], tier = bfTier(kn);
@@ -753,18 +881,39 @@ function wxFullHtml(d) {
     const newDay = hh === 0 && i !== i0;
     hours += `<div class="hour"${newDay ? ' style="box-shadow:inset 0 2px 0 var(--sea)"' : ''}><div class="h">${esc(lbl)}</div><div style="color:${BF_COL[tier]}">${arrowSvg(h.wind_direction_10m[i], 22)}</div><b class="ltr">${windVal(kn)}</b><div class="g">${esc(t('gust'))} <span class="ltr">${windVal(h.wind_gusts_10m[i])}</span></div>${mh && mh.wave_height && mh.wave_height[i] != null ? `<div class="g">${mh.wave_height[i].toFixed(1)} ${esc(t('m'))}</div>` : ''}<div class="bf" style="background:${BF_COL[tier]}"></div></div>`;
   }
-  const dd = d.f.daily, md = d.m && d.m.daily ? d.m.daily : null;
-  const maxK = Math.max(30, ...dd.wind_gusts_10m_max);
+  // 7 days: icon, low and high on one temperature scale for the week, then wind and waves
+  const dd = d.f.daily, md = d.m && d.m.daily ? d.m.daily : null, today0 = qMidnight(Date.now());
+  const lo = Math.min(...dd.temperature_2m_min), hi = Math.max(...dd.temperature_2m_max), sp = Math.max(1, hi - lo);
   const days = dd.time.map((ds, i) => {
-    const [y, m, dn] = ds.split('-').map(Number), d0 = qDayStart(y, m, dn);
-    const kn = dd.wind_speed_10m_max[i], g = dd.wind_gusts_10m_max[i], tier = bfTier(kn);
-    return `<div class="day"><span>${esc(dateLbl(d0, true))}</span><span style="color:${BF_COL[tier]}">${arrowSvg(dd.wind_direction_10m_dominant[i], 22)}</span>
-      <div><div class="meter"><i style="width:${(kn / maxK * 100).toFixed(0)}%;background:${BF_COL[tier]}"></i></div><div class="small muted"><span class="ltr">${windVal(kn)}</span>–<span class="ltr">${windVal(g)}</span> ${esc(windUnit())}${md && md.wave_height_max && md.wave_height_max[i] != null ? ' · ' + esc(t('waves')) + ' ' + md.wave_height_max[i].toFixed(1) + ' ' + esc(t('m')) : ''}</div></div>
-      <span class="small ltr">${Math.round(dd.temperature_2m_max[i])}° / ${Math.round(dd.temperature_2m_min[i])}°</span></div>`;
+    const [y, m, dn] = ds.split('-').map(Number), d0 = qDayStart(y, m, dn), wd = qParts(d0 + 12 * HOUR).wd;
+    const a = dd.temperature_2m_min[i], b = dd.temperature_2m_max[i], kn = dd.wind_speed_10m_max[i], tier = bfTier(kn);
+    const wx = wxInfo(dd.weather_code ? dd.weather_code[i] : null, 1);
+    const wv = md && md.wave_height_max && md.wave_height_max[i] != null ? ` · ${esc(t('waves'))} ${num(md.wave_height_max[i].toFixed(1))} ${esc(t('m'))}` : '';
+    return `<div class="fday">
+      <b class="fd-n">${esc(d0 === today0 ? t('today') : WEEKDAYS[S.lang][wd])}</b>
+      <span class="fd-i" role="img" aria-label="${esc(wx.txt)}">${wx.ico}</span>
+      <span class="fd-lo">${deg(a)}</span>
+      <span class="tbar" aria-hidden="true"><i style="inset-inline-start:${((a - lo) / sp * 100).toFixed(1)}%;width:${(Math.max(0.05, (b - a) / sp) * 100).toFixed(1)}%"></i></span>
+      <span class="fd-hi">${deg(b)}</span>
+      <span class="fd-w"><span style="color:${BF_COL[tier]}">${arrowSvg(dd.wind_direction_10m_dominant[i], 16)}</span><span>${num(windVal(kn) + '–' + windVal(dd.wind_gusts_10m_max[i]))} ${esc(windUnit())}${wv}</span></span>
+    </div>`;
   }).join('');
-  return `<section class="card">${windNowBlock(d)}</section>
+  return `<section class="card wx-hero">
+      <div class="wx-big" role="img" aria-label="${esc(wi.txt)}">${wi.ico}</div>
+      <div class="wx-temp">${c.temperature_2m != null ? deg(c.temperature_2m) : '–'}</div>
+      <div class="wx-cond">${esc(wi.txt)}</div>
+      <p class="small muted" style="margin:6px 0 0">${esc(stamp)}</p>
+    </section>
+    <section class="card"><h2>${esc(t('windNow'))}</h2>${windNowBlock(d)}</section>
+    <section class="card"><div class="kvl">
+      ${row('hum', c.relative_humidity_2m != null ? num(esc(t('pctV', { p: Math.round(c.relative_humidity_2m) }))) : '–')}
+      ${row('vis', vis != null ? `${num(vis >= 9950 ? Math.round(vis / 1000) : (vis / 1000).toFixed(1))} ${esc(t('km'))}` : '–')}
+      ${row('pres', c.pressure_msl != null ? `${num(Math.round(c.pressure_msl))} ${esc(t('mb'))}` : '–')}
+      ${row('sst', mc.sea_surface_temperature != null ? deg(mc.sea_surface_temperature) : '–')}
+      ${row('waves', mc.wave_height != null ? `${num(mc.wave_height.toFixed(1))} ${esc(t('m'))}${mc.wave_period ? ` · ${esc(t('period'))} ${num(Math.round(mc.wave_period))} ${esc(t('sec'))}` : ''}` : '–')}
+    </div></section>
     <section class="card"><h2>${esc(t('next48'))}</h2><div class="hours" dir="${S.lang === 'ar' ? 'rtl' : 'ltr'}">${hours}</div></section>
-    <section class="card"><h2>${esc(t('week'))}</h2><div class="days">${days}</div></section>`;
+    <section class="card"><h2>${esc(t('week7'))}</h2><div class="days">${days}</div></section>`;
 }
 function vWeather() {
   const st = station();
@@ -1401,6 +1550,11 @@ $('sheet').addEventListener('click', e => {
     else if (pid !== S.station) { S.station = pid; saveS(); renderPorts(); render(); }
     return;
   }
+  if (b.dataset.mcal) { mcalOff += +b.dataset.mcal; openMoonCal(`[data-mcal="${b.dataset.mcal}"]`); return; }
+  if (b.dataset.mday) {
+    S.tday = Math.round((+b.dataset.mday - qMidnight(Date.now())) / DAY); S.tab = 'tides'; saveS();
+    closeSettings(); scrubMem = {}; applyChrome(); render(); window.scrollTo(0, 0); return;
+  }
   if (b.dataset.set) {
     const k = b.dataset.set, v = b.dataset.val;
     S[k] = v === 'true' ? true : v === 'false' ? false : (k === 'hadj' ? +v : v);
@@ -1433,6 +1587,8 @@ $('view').addEventListener('click', e => {
   }
   const act = b.dataset.act;
   if (act === 'wx-retry') { loadWx(station(), true, b.dataset.where); const box = b.dataset.where === 'today' ? $('wx-today') : $('wx-body'); if (box) box.insertAdjacentHTML('beforeend', `<p class="small muted">${esc(t('wxLoading'))}</p>`); }
+  else if (act === 'moon-cal') { mcalOff = 0; sheetReturn = b; openMoonCal(); }
+  else if (act === 'go-wx') { S.tab = 'weather'; saveS(); applyChrome(); render(); window.scrollTo(0, 0); }
   else if (act === 'compass') startCompass();
   else if (act === 'gps') { startGPS(); render(); }
   else if (act === 'dyn-retry') { const st = station(); dynErr[st.id] = null; dynFit(st); render(); }
@@ -1498,6 +1654,7 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastFull = 0; tick(); } });
 
 dynLoad();
+try { STATIONS.forEach(x => localStorage.removeItem('mayat-qatar:wx2:' + x.id)); } catch (e) { /* storage blocked */ }
 applyChrome();
 render();
 if (S.tab === 'tools' && S.tool === 'troll') trollRefresh();

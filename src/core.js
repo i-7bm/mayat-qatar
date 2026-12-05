@@ -150,7 +150,7 @@ function sunPos(jd) {
   const y = Math.tan(eps * D2R / 2) ** 2;
   const eqt = 4 / D2R * (y * Math.sin(2 * L0 * D2R) - 2 * e * Math.sin(M * D2R) + 4 * e * y * Math.sin(M * D2R) * Math.cos(2 * L0 * D2R)
     - 0.5 * y * y * Math.sin(4 * L0 * D2R) - 1.25 * e * e * Math.sin(2 * M * D2R));
-  return { decl, eqt };
+  return { decl, eqt, lam: ((lam % 360) + 360) % 360 };
 }
 // Unrounded solar events for the Qatar civil day starting at dayStart (ms), in hours after local midnight
 function sunEvents(dayStart, lat, lon) {
@@ -189,18 +189,98 @@ function qatarPrayer(dayStart, lat, lon, opt) {
   return p;
 }
 
-/* ---- Moon phase (low-precision Meeus) ---- */
+/* ---- Moon: position, phase, rise and set ---- */
+// Lunar position from the main terms of Meeus, Astronomical Algorithms ch. 47 (about 0.003 deg): RA/Dec, ecliptic longitude, parallax
+const ML = [  // D M M' F, longitude (1e-6 deg), distance (m)
+  [0,0,1,0,6288774,-20905355],[2,0,-1,0,1274027,-3699111],[2,0,0,0,658314,-2955968],[0,0,2,0,213618,-569925],[0,1,0,0,-185116,48888],
+  [0,0,0,2,-114332,-3149],[2,0,-2,0,58793,246158],[2,-1,-1,0,57066,-152138],[2,0,1,0,53322,-170733],[2,-1,0,0,45758,-204586],
+  [0,1,-1,0,-40923,-129620],[1,0,0,0,-34720,108743],[0,1,1,0,-30383,104755],[2,0,0,-2,15327,10321],[0,0,1,2,-12528,0],
+  [0,0,1,-2,10980,79661],[4,0,-1,0,10675,-34782],[0,0,3,0,10034,-23210],[4,0,-2,0,8548,-21636],[2,1,-1,0,-7888,24208],
+  [2,1,0,0,-6766,30824],[1,0,-1,0,-5163,-8379],[1,1,0,0,4987,-16675],[2,-1,1,0,4036,-12831],[2,0,2,0,3994,-10445],
+  [4,0,0,0,3861,-11650],[2,0,-3,0,3665,14403],[0,1,-2,0,-2689,-7003],[2,0,-1,2,-2602,0],[2,-1,-2,0,2390,10056],
+  [1,0,1,0,-2348,6322],[2,-2,0,0,2236,-9884],[0,1,2,0,-2120,5751],[0,2,0,0,-2069,0],[2,-2,-1,0,2048,-4950],
+  [2,0,1,-2,-1773,4130],[2,0,0,2,-1595,0],[4,-1,-1,0,1215,-3958],[0,0,2,2,-1110,0],[3,0,-1,0,-892,3258],
+  [2,1,1,0,-810,2616],[4,-1,-2,0,759,-1897],[0,2,-1,0,-713,-2117],[2,2,-1,0,-700,2354],[2,1,-2,0,691,0],
+  [2,-1,0,-2,596,0],[4,0,1,0,549,-1423],[0,0,4,0,537,-1117],[4,-1,0,0,520,-1571],[1,0,-2,0,-487,-1739]];
+const MB = [  // D M M' F, latitude (1e-6 deg)
+  [0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],[2,0,-1,1,55413],[2,0,-1,-1,46271],[2,0,0,1,32573],
+  [0,0,2,1,17198],[2,0,1,-1,9266],[0,0,2,-1,8822],[2,-1,0,-1,8216],[2,0,-2,-1,4324],[2,0,1,1,4200],[2,1,0,-1,-3359],
+  [2,-1,-1,1,2463],[2,-1,0,1,2211],[2,-1,-1,-1,2065],[0,1,-1,-1,-1870],[4,0,-1,-1,1828],[0,1,0,1,-1794],[0,0,0,3,-1749],
+  [0,1,-1,1,-1565],[1,0,0,1,-1491],[0,1,1,1,-1475],[0,1,1,-1,-1410],[0,1,0,-1,-1344],[1,0,0,-1,-1335],[0,0,3,1,1107],
+  [4,0,0,-1,1021],[4,0,-1,1,833]];
+function moonPos(jd) {
+  const T = (jd - 2451545.0) / 36525, r = x => (x % 360) * D2R;
+  const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T;
+  const D = r(297.8501921 + 445267.1114034 * T - 0.0018819 * T * T), M = r(357.5291092 + 35999.0502909 * T - 0.0001536 * T * T);
+  const Mp = r(134.9633964 + 477198.8675055 * T + 0.0087414 * T * T), F = r(93.2720950 + 483202.0175233 * T - 0.0036539 * T * T);
+  const E = 1 - 0.002516 * T - 0.0000074 * T * T, A1 = r(119.75 + 131.849 * T), A2 = r(53.09 + 479264.290 * T), A3 = r(313.45 + 481266.484 * T);
+  let sl = 3958 * Math.sin(A1) + 1962 * Math.sin(r(Lp) - F) + 318 * Math.sin(A2), sr = 0;
+  let sb = -2235 * Math.sin(r(Lp)) + 382 * Math.sin(A3) + 175 * Math.sin(A1 - F) + 175 * Math.sin(A1 + F) + 127 * Math.sin(r(Lp) - Mp) - 115 * Math.sin(r(Lp) + Mp);
+  for (const [d, m, mp, f, l, dr] of ML) { const a = d * D + m * M + mp * Mp + f * F, e = m ? E ** Math.abs(m) : 1; sl += l * e * Math.sin(a); sr += dr * e * Math.cos(a); }
+  for (const [d, m, mp, f, b] of MB) sb += b * (m ? E ** Math.abs(m) : 1) * Math.sin(d * D + m * M + mp * Mp + f * F);
+  const om = r(125.04452 - 1934.136261 * T);
+  const lam = Lp + sl / 1e6 - 0.00478 * Math.sin(om), bet = sb / 1e6, par = Math.asin(6378.14 / (385000.56 + sr / 1000)) / D2R;
+  const eps = (23.439291 - 0.0130042 * T + 0.00256 * Math.cos(om)) * D2R, l = lam * D2R, b = bet * D2R;
+  const x = Math.cos(b) * Math.cos(l), y = Math.cos(eps) * Math.cos(b) * Math.sin(l) - Math.sin(eps) * Math.sin(b);
+  const z = Math.sin(eps) * Math.cos(b) * Math.sin(l) + Math.cos(eps) * Math.sin(b);
+  return { ra: Math.atan2(y, x) / D2R, dec: Math.asin(z) / D2R, lam: ((lam % 360) + 360) % 360, bet, par };
+}
+// Phase from the true elongation (moon minus sun longitude): 0 new, 90 first quarter, 180 full, 270 last quarter
 function moonInfo(ms) {
-  const T = (jdOf(ms) - 2451545.0) / 36525;
-  const D = 297.8501921 + 445267.1114034 * T;
-  const M = 357.5291092 + 35999.0502909 * T;
-  const Mp = 134.9633964 + 477198.8675055 * T;
-  const i = 180 - D - 6.289 * Math.sin(Mp * D2R) + 2.100 * Math.sin(M * D2R)
-    - 1.274 * Math.sin((2 * D - Mp) * D2R) - 0.658 * Math.sin(2 * D * D2R)
-    - 0.214 * Math.sin(2 * Mp * D2R) - 0.110 * Math.sin(D * D2R);
-  const illum = (1 + Math.cos(i * D2R)) / 2;
-  const elong = ((D % 360) + 360) % 360;   // 0 new, 180 full
-  return { illum, waxing: elong < 180, elong };
+  const jd = jdOf(ms), m = moonPos(jd), d = m.lam - sunPos(jd).lam;
+  const elong = ((d % 360) + 360) % 360, cosPsi = Math.cos(m.bet * D2R) * Math.cos(d * D2R);
+  return { illum: (1 - cosPsi) / 2, waxing: elong < 180, elong };
+}
+// Eight names; the four main phases each cover +-20 deg of elongation (about three nights), as Gulf moon calendars show them
+function moonPhaseIdx(e) {
+  const k = Math.round(e / 90);
+  if (Math.abs(e - k * 90) < 20) return (k % 4) * 2;
+  return e < 90 ? 1 : e < 180 ? 3 : e < 270 ? 5 : 7;
+}
+// Next exact main phase after ms: { t, i } with i 0 new, 1 first quarter, 2 full, 3 last quarter
+function nextPhase(ms) {
+  const e0 = moonInfo(ms).elong, k = Math.floor(e0 / 90) + 1, need = k * 90 - e0;
+  const gone = t => (((moonInfo(t).elong - e0) % 360) + 360) % 360;
+  let a = ms, b = ms + 6 * HOUR;
+  while (gone(b) < need) { a = b; b += 6 * HOUR; }
+  for (let i = 0; i < 16; i++) { const c = (a + b) / 2; if (gone(c) < need) a = c; else b = c; }
+  return { t: b, i: k % 4 };
+}
+// Moonrise, moonset and the moon's upper and lower transits in the Qatar day starting at d0 (ms, or null when it has none)
+function moonEvents(d0, lat, lon) {
+  const out = { rise: null, set: null, up: null, lo: null }, step = 10 * 60000;
+  const sl = Math.sin(lat * D2R), cl = Math.cos(lat * D2R);
+  const at = ms => {
+    const jd = jdOf(ms), m = moonPos(jd), T = (jd - 2451545.0) / 36525;
+    const H = ((280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * T * T + lon - m.ra) % 360 + 540) % 360 - 180;
+    const alt = Math.asin(sl * Math.sin(m.dec * D2R) + cl * Math.cos(m.dec * D2R) * Math.cos(H * D2R)) / D2R;
+    return { a: alt - (0.7275 * m.par - 0.5667), H };   // geocentric altitude against the moon's standard altitude
+  };
+  let p = at(d0);
+  for (let t = d0 + step; t <= d0 + DAY; t += step) {
+    const q = at(t), t1 = t - step;
+    if ((p.a < 0) !== (q.a < 0)) { const ti = t1 + p.a / (p.a - q.a) * step; if (p.a < 0) out.rise = out.rise || ti; else out.set = out.set || ti; }
+    if (p.H < 0 && q.H >= 0 && q.H - p.H < 90) out.up = t1 + -p.H / (q.H - p.H) * step;
+    if (p.H > 90 && q.H < -90) out.lo = t1 + (180 - p.H) / (q.H + 360 - p.H) * step;
+    p = q;
+  }
+  return out;
+}
+
+/* ---- Current strength: how far the water rises and falls in a Qatar day (sum of the changes every 30 min),
+   against the strongest day of 2026 at the same port. Tidal current follows the rate of change of the level. ---- */
+function dayMove(st, d0) {
+  let s = 0, p = tideAt(st, d0);
+  for (let t = d0 + 1800000; t <= d0 + DAY; t += 1800000) { const v = tideAt(st, t); s += Math.abs(v - p); p = v; }
+  return s;
+}
+function currentStrength(st, d0) {
+  if (!st._mvMax) {
+    let mx = 0;
+    for (let d = Date.UTC(2026, 0, 1) - QA_OFF; d < Date.UTC(2027, 0, 1) - QA_OFF; d += DAY) mx = Math.max(mx, dayMove(st, d));
+    st._mvMax = mx;
+  }
+  return Math.min(1, dayMove(st, d0) / st._mvMax);
 }
 
 /* ---- Hijri date (Umm al-Qura via Intl, tabular fallback) ---- */
@@ -317,4 +397,4 @@ function fmtCoord(v, isLat, mode) {
   if (mi === 60) { mi = 0; dg += 1; }
   return `${dg}° ${String(mi).padStart(2, '0')}′ ${sec.padStart(4, '0')}″ ${h}`;
 }
-if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, fitTide, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, DAY, HOUR };
+if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, fitTide, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, moonPos, moonPhaseIdx, nextPhase, moonEvents, dayMove, currentStrength, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, DAY, HOUR };
