@@ -1,7 +1,8 @@
 {
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
-const VERSION = '1.9.2';
+const KNOTS = /*@KNOTS@*/[];
+const VERSION = '1.10';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,7 +42,9 @@ const STR = {
     makkahKm: 'مكة المكرمة على بعد {km} كم', cardinals: ['ش', 'ق', 'ج', 'غ'],
     method: 'حسب دار التقويم القطري: الفجر على 18 درجة، العصر بظل المثل، العشاء بعد المغرب بساعة ونص. من الوكرة للخور نفس توقيت الدوحة، وغيرها (دخان، أبو سمرة، الشمال، البحر) محسوب لموقعك.',
     forLoc: 'حسب {p}', useMyLoc: 'حسب موقعي', locDoha: 'موقعك · توقيت الدوحة والساحل الشرقي', locNear: 'موقعك · قرب {p}',
-    pos: 'موقعي', conv: 'المحوّل', marks: 'مواقعي', troll: 'الترولنق',
+    pos: 'موقعي', conv: 'المحوّل', marks: 'مواقعي', troll: 'الترولنق', knots: 'الربطات',
+    kAll: 'الكل', kFish: 'صيد', kBoat: 'بحرية', kSteps: 'الخطوات', kTip: 'نصيحة', kVideo: 'شوف فيديو',
+    kTest: 'جرّب كل ربطة بشدة قوية قبل ما تعتمد عليها، خصوصاً في ربط القارب والباورة.',
     locate: 'حدد موقعي', locating: 'جاري تحديد الموقع…', acc: 'الدقة ± {m} م',
     geoErr: 'ما قدرنا نحدد موقعك. فعّل خدمة الموقع للمتصفح وحاول مرة ثانية.', geoNo: 'تحديد الموقع غير متاح هنا.',
     ddm: 'درجات ودقائق (GPS)', dms: 'درجات ودقائق وثواني', dd: 'درجات عشرية',
@@ -99,7 +102,9 @@ const STR = {
     makkahKm: 'Makkah is {km} km away', cardinals: ['N', 'E', 'S', 'W'],
     method: 'Qatar Calendar House times: Fajr 18°, Asr at one shadow length, Isha 90 min after Maghrib. Al Wakrah to Al Khor use Doha times; elsewhere (Dukhan, Abu Samra, Al Shamal, at sea) times are computed for your position.',
     forLoc: 'For {p}', useMyLoc: 'Use my position', locDoha: 'your position (Doha and east coast times)', locNear: 'your position, near {p}',
-    pos: 'Position', conv: 'Convert', marks: 'Marks', troll: 'Trolling',
+    pos: 'Position', conv: 'Convert', marks: 'Marks', troll: 'Trolling', knots: 'Knots',
+    kAll: 'All', kFish: 'Fishing', kBoat: 'Boat', kSteps: 'Steps', kTip: 'Tip', kVideo: 'Watch a video',
+    kTest: 'Test every knot with a hard pull before you rely on it, especially when tying up the boat or the anchor.',
     locate: 'Find my position', locating: 'Finding your position…', acc: 'accuracy ± {m} m',
     geoErr: "Couldn't get your position. Turn on location for the browser and try again.", geoNo: "Location isn't available here.",
     ddm: 'Degrees, minutes (GPS)', dms: 'Degrees, minutes, seconds', dd: 'Decimal degrees',
@@ -151,6 +156,7 @@ function loadS() {
   o.hadj = [-1, 0, 1].includes(o.hadj) ? o.hadj : 0;
   delete o.zoom;
   o.tday = 0;
+  if (!['pos', 'conv', 'marks', 'troll', 'knots'].includes(o.tool)) o.tool = 'pos';
   if (!o.troll || typeof o.troll !== 'object') o.troll = Object.assign({}, DEF.troll);
   return o;
 }
@@ -226,6 +232,7 @@ const I = {
   prayer: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/><path d="M4 10.5l8 4 8-4"/></svg>',
   tools: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   prev: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  play: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
   next: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'
 };
 function arrowSvg(deg, size) {
@@ -1080,13 +1087,40 @@ function coordBlock(lat, lon, idp) {
 }
 function mapsLink(lat, lon) { return `https://maps.google.com/?q=${lat.toFixed(6)},${lon.toFixed(6)}`; }
 function vTools() {
-  const seg = ['pos', 'conv', 'marks', 'troll'].map(k => `<button type="button" data-tool="${k}" aria-pressed="${S.tool === k}">${esc(t(k))}</button>`).join('');
+  const seg = ['pos', 'conv', 'marks', 'troll', 'knots'].map(k => `<button type="button" data-tool="${k}" aria-pressed="${S.tool === k}">${esc(t(k))}</button>`).join('');
   let body = '';
   if (S.tool === 'pos') body = posHtml();
   else if (S.tool === 'conv') body = convHtml();
   else if (S.tool === 'marks') body = marksHtml();
+  else if (S.tool === 'knots') body = knotsHtml();
   else body = trollHtml();
   return `<div class="seg" role="group">${seg}</div>${body}`;
+}
+/* ================= knots: list by kind, then one knot's steps ================= */
+let knotSel = null, knotCat = 'all';
+function knotsHtml() {
+  const L = S.lang, O = L === 'ar' ? 'en' : 'ar', odir = O === 'ar' ? 'rtl' : 'ltr';
+  const catTxt = c => t(c === 'all' ? 'kAll' : c === 'fish' ? 'kFish' : 'kBoat');
+  const k = KNOTS.find(x => x.id === knotSel);
+  if (k) {
+    const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(k.yt + ' tutorial');
+    return `<button type="button" class="btn sm kback" data-act="knot-back">${L === 'ar' ? I.prev : I.next}<span>${esc(t('knots'))}</span></button>
+    <section class="card">
+      <div class="kn-h"><h2 class="kn-t">${esc(k.name[L])}</h2><span class="kn-cat ${k.cat}">${esc(catTxt(k.cat))}</span></div>
+      <div class="kn-o" dir="${odir}">${esc(k.name[O])}</div>
+      <p class="kn-use">${esc(k.use[L])}</p>
+    </section>
+    <section class="card"><h2>${esc(t('kSteps'))}</h2><ol class="ksteps">${k.steps[L].map(s => `<li>${esc(s)}</li>`).join('')}</ol></section>
+    <p class="note" style="margin:0"><b>${esc(t('kTip'))}:</b> ${esc(k.tip[L])}</p>
+    <div class="btns" style="margin-top:0"><a class="btn" href="${esc(yt)}" target="_blank" rel="noopener">${I.play}<span>${esc(t('kVideo'))}</span></a></div>
+    <p class="foot">${esc(t('kTest'))}</p>`;
+  }
+  const cats = ['all', 'fish', 'boat'].map(c => `<button type="button" data-kcat="${c}" aria-pressed="${knotCat === c}">${esc(catTxt(c))}</button>`).join('');
+  const list = KNOTS.filter(x => knotCat === 'all' || x.cat === knotCat).map(x => `<button type="button" class="knot" data-knot="${x.id}">
+      <span class="kn-n"><b>${esc(x.name[L])}</b><small dir="${odir}">${esc(x.name[O])}</small></span>
+      <span class="kn-u">${esc(x.use[L])}</span>
+    </button>`).join('');
+  return `<div class="opt kcats" role="group" aria-label="${esc(t('knots'))}">${cats}</div><section class="card klist">${list}</section><p class="foot">${esc(t('kTest'))}</p>`;
 }
 function posHtml() {
   if (!gpsWant) return `<section class="card" style="text-align:center"><p class="muted">${esc(t('ddm'))} · ${esc(t('dms'))} · ${esc(t('dd'))}</p><button type="button" class="btn primary" data-act="gps">${I.pin}${esc(t('locate'))}</button></section>`;
@@ -1556,6 +1590,8 @@ $('view').addEventListener('click', e => {
   if (b.dataset.shift != null) { const v = +b.dataset.shift; S.tday = v === 0 ? 0 : S.tday + v; scrubMem = {}; render(); return; }
   if (b.dataset.day != null) { S.tday = +b.dataset.day; scrubMem = {}; render(); window.scrollTo({ top: 0 }); return; }
   if (b.dataset.tool) { S.tool = b.dataset.tool; saveS(); render(); return; }
+  if (b.dataset.knot) { knotSel = b.dataset.knot; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.kcat) { knotCat = b.dataset.kcat; render(); return; }
   if (b.dataset.ttab) { S.troll.tab = b.dataset.ttab; saveS(); render(); trollRefresh(); return; }
   if (b.dataset.du) { if (b.dataset.du !== S.troll.depthUnit) { trState(); convertDepths(S.troll.depthUnit, b.dataset.du); S.troll.depthUnit = b.dataset.du; } saveS(); render(); trollRefresh(); return; }
   if (b.dataset.kind) { if (markDraft) { markDraft.name = ($('mk-name') || {}).value; markDraft.note = ($('mk-note') || {}).value; markDraft.kind = b.dataset.kind; } render(); return; }
@@ -1576,6 +1612,11 @@ $('view').addEventListener('click', e => {
   if (act === 'wx-retry') { loadWx(station(), true, b.dataset.where); const box = b.dataset.where === 'today' ? $('wx-today') : $('wx-body'); if (box) box.insertAdjacentHTML('beforeend', `<p class="small muted">${esc(t('wxLoading'))}</p>`); }
   else if (act === 'moon-cal') { mcalOff = 0; sheetReturn = b; openMoonCal(); }
   else if (act === 'go-wx') { S.tab = 'weather'; saveS(); applyChrome(); render(); window.scrollTo(0, 0); }
+  else if (act === 'knot-back') {
+    const id = knotSel; knotSel = null; render();
+    const el = document.querySelector(`[data-knot="${id}"]`);
+    if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+  }
   else if (act === 'compass') startCompass();
   else if (act === 'gps') { startGPS(); render(); }
   else if (act === 'dyn-retry') { const st = station(); dynErr[st.id] = null; dynFit(st); render(); }

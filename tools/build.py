@@ -34,6 +34,23 @@ def stations_js():
     return json.dumps(stations, ensure_ascii=False, separators=(",", ":"))
 
 
+def knots_js():
+    # knot guide for the Tools tab: name, use, steps and a tip in Arabic and English, plus a video search
+    knots = json.loads(read(DATA, "knots.json"))
+    ids = set()
+    for k in knots:
+        assert k["id"] not in ids, k["id"]
+        ids.add(k["id"])
+        assert k["cat"] in ("fish", "boat"), k["id"]
+        assert k["yt"].strip(), k["id"]
+        for f in ("name", "use", "tip"):
+            assert k[f]["ar"].strip() and k[f]["en"].strip(), (k["id"], f)
+        st = k["steps"]
+        assert st["ar"] and len(st["ar"]) == len(st["en"]), (k["id"], "steps")
+        assert all(x.strip() for x in st["ar"] + st["en"]), (k["id"], "empty step")
+    return json.dumps(knots, ensure_ascii=False, separators=(",", ":"))
+
+
 SW_SNIPPET = """<script>
   if ('serviceWorker' in navigator) {
     const had = !!navigator.serviceWorker.controller; let reloading = false;
@@ -56,7 +73,7 @@ def assemble(pwa):
     core = read(SRC, "core.js").replace(
         "if (typeof module !== 'undefined') module.exports",
         "if (typeof module !== 'undefined' && module.exports) module.exports")
-    app = read(SRC, "app.js").replace("/*@STATIONS@*/[]", stations_js())
+    app = read(SRC, "app.js").replace("/*@STATIONS@*/[]", stations_js()).replace("/*@KNOTS@*/[]", knots_js())
     html = html.replace("/*@CORE@*/", core).replace("/*@APP@*/", app)
     if pwa:
         return html.replace("<!--@PWA@-->", PWA_LINKS).replace("<!--@SW@-->", SW_SNIPPET)
