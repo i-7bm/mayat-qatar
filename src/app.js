@@ -1,7 +1,7 @@
 {
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
-const VERSION = '1.9';
+const VERSION = '1.9.1';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,7 +23,7 @@ const STR = {
     sun: 'الشمس', sunrise: 'الشروق', sunset: 'الغروب',
     moonrise: 'شروق القمر', moonset: 'غروب القمر', active: 'أنشط وقت', nextPh: 'الطور الجاي', moonCal: 'تقويم القمر', ah: 'هـ',
     calHint: 'اضغط على أي يوم تشوف ماياته.', prevMonth: 'الشهر السابق', nextMonth: 'الشهر الجاي', curStr: 'قوة التيار', pctV: '{p}٪',
-    dIn: ['اليوم', 'باكر', 'بعد يومين'], dInN: 'بعد {n} أيام', dInM: 'بعد {n} يوم', weekBtn: 'أسبوع',
+    dIn: ['اليوم', 'باكر', 'بعد يومين'], dInN: 'بعد {n} أيام', dInM: 'بعد {n} يوم',
     vis: 'الرؤية', km: 'كم', pres: 'الضغط', mb: 'مليبار', sec: 'ث', week7: 'توقع سبعة أيام', wxOff: 'بدون اتصال', wxMore: 'تفاصيل الطقس',
     wxc: { clear: 'صحو', mostly: 'صحو غالباً', partly: 'غائم جزئياً', cloudy: 'غائم', fog: 'ضباب', drizzle: 'رذاذ', rain: 'مطر', heavy: 'مطر غزير', showers: 'زخات مطر', storm: 'عاصفة رعدية', snow: 'ثلج' },
     wind: 'الرياح', windNow: 'الرياح الحين', gust: 'هبات', temp: 'الحرارة', hum: 'الرطوبة', waves: 'الموج', sst: 'حرارة البحر',
@@ -81,7 +81,7 @@ const STR = {
     sun: 'Sun', sunrise: 'Sunrise', sunset: 'Sunset',
     moonrise: 'Moonrise', moonset: 'Moonset', active: 'Most active', nextPh: 'Next phase', moonCal: 'Moon calendar', ah: 'AH',
     calHint: 'Tap a day to see its tides.', prevMonth: 'Previous month', nextMonth: 'Next month', curStr: 'Current', pctV: '{p}%',
-    dIn: ['today', 'tomorrow', 'in 2 days'], dInN: 'in {n} days', dInM: 'in {n} days', weekBtn: 'Week',
+    dIn: ['today', 'tomorrow', 'in 2 days'], dInN: 'in {n} days', dInM: 'in {n} days',
     vis: 'Visibility', km: 'km', pres: 'Pressure', mb: 'hPa', sec: 's', week7: '7-day forecast', wxOff: 'Offline', wxMore: 'Weather details',
     wxc: { clear: 'Clear', mostly: 'Mostly clear', partly: 'Partly cloudy', cloudy: 'Cloudy', fog: 'Fog', drizzle: 'Drizzle', rain: 'Rain', heavy: 'Heavy rain', showers: 'Showers', storm: 'Thunderstorm', snow: 'Snow' },
     wind: 'Wind', windNow: 'Wind now', gust: 'gusts', temp: 'Temp', hum: 'Humidity', waves: 'Waves', sst: 'Sea temp',
@@ -137,7 +137,7 @@ const HMONTHS = {
 };
 
 /* ================= settings ================= */
-const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0, prayGps: false, zoom: 'day',
+const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0, prayGps: false,
   troll: { tab: 'spoon', depthUnit: 'm', rods: null } };
 function loadS() {
   let s = null;
@@ -149,7 +149,7 @@ function loadS() {
   if (!['auto', 'dark', 'light'].includes(o.theme)) o.theme = 'auto';
   if (!['kn', 'kmh', 'ms'].includes(o.wind)) o.wind = 'kn';
   o.hadj = [-1, 0, 1].includes(o.hadj) ? o.hadj : 0;
-  if (!['day', 'week'].includes(o.zoom)) o.zoom = 'day';
+  delete o.zoom;
   o.tday = 0;
   if (!o.troll || typeof o.troll !== 'object') o.troll = Object.assign({}, DEF.troll);
   return o;
@@ -387,7 +387,7 @@ function scrubHtml(st, t0, t1, tStart) {
       <div class="scrub-y" data-s="yax" aria-hidden="true"></div>
       <div class="scrub-cursor"></div><div class="scrub-dot" data-s="dot"></div>
     </div>
-    <div class="scrub-foot"><span class="small muted">${esc(t('scrubHint'))}</span><span class="bt"><button type="button" class="btn sm" data-s="zoom" aria-pressed="${S.zoom === 'week'}">${esc(t('weekBtn'))}</button><button type="button" class="btn sm" data-s="now">${esc(t('nowBtn'))}</button></span></div>
+    <div class="scrub-foot"><span class="small muted">${esc(t('scrubHint'))}</span><button type="button" class="btn sm" data-s="now">${esc(t('nowBtn'))}</button></div>
     ${st.hm ? `<p class="small muted" style="margin:6px 0 0">${esc(t('heightsNote'))}</p>` : ''}
   </div>`;
 }
@@ -399,7 +399,7 @@ function mountScrub(root, st, t0, t1, tStart) {
   const ext = tideExtremes(st, t0 - 4 * DAY, t1 + 4 * DAY, 6);
   const rg = tideRange(st), span = rg.hi - rg.lo;
   const H = 214, AX = 24, padT = 54, padB = AX + 44;      // AX: hour axis band at the bottom
-  let PXD = 600, padL = 0, cur = Math.min(t1, Math.max(t0, mem.moved ? mem.cur : tStart)), raf = 0, user = false, lastW = 0, snap = null, week = S.zoom === 'week';
+  let PXD = 600, padL = 0, cur = Math.min(t1, Math.max(t0, mem.moved ? mem.cur : tStart)), raf = 0, user = false, lastW = 0, snap = null;
   const uid = st.id + '-' + S.tab, base = H - AX;
   const xOf = ms => padL + (ms - t0) / DAY * PXD;
   const yOf = v => padT + (1 - (v - rg.lo) / span) * (H - padT - padB);
@@ -449,13 +449,6 @@ function mountScrub(root, st, t0, t1, tStart) {
     for (let d = qMidnight(a0); d < a1 + DAY; d += DAY) {
       const xm = xOf(d);
       if (d > a0) o += `<line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="0" y2="${H}" stroke="var(--rule)" stroke-width="1.5"/>`;
-      if (week) {   // week view: weekday on top, date at the bottom, no hour ticks
-        const xc = xOf(d + 12 * HOUR), p = qParts(d + 12 * HOUR);
-        if (xc < -30 || xc > W + 30) continue;
-        o += txt(xc, 17, WEEKDAYS[S.lang][p.wd], { fs: 11, fw: 600, c: 'var(--ink-soft)', f: '--font-ui' });
-        if (Math.abs(xc - xNow) > 26) o += txt(xc, H - 7, String(p.d), { fs: 11.5, c: 'var(--ink-soft)' });
-        continue;
-      }
       if (d + DAY > a0 && d < a1) o += txt(xm + 8, 17, dateLbl(d + 3 * HOUR, true), { fs: 12.5, fw: 600, c: 'var(--ink-soft)', a: 'start', f: '--font-ui' });
       for (let h = 3; h < 24; h += 3) {
         const xx = xOf(d + h * HOUR);
@@ -469,7 +462,6 @@ function mountScrub(root, st, t0, t1, tStart) {
     for (const e of ext) {
       if (e.t < a0 || e.t > a1) continue;
       const xx = xOf(e.t), yy = yOf(e.h), up = e.type === 'H';
-      if (week) { o += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="2.4" fill="var(--ink)"/>`; continue; }
       o += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`;
       if (xx - last[e.type] < 62) continue;
       last[e.type] = xx;
@@ -486,7 +478,7 @@ function mountScrub(root, st, t0, t1, tStart) {
   function layout() {
     const vw = sc.clientWidth;
     if (!vw) return;
-    PXD = week ? Math.max(36, vw / 7) : Math.round(Math.max(420, vw * 1.45));
+    PXD = Math.round(Math.max(420, vw * 1.45));
     padL = vw / 2;
     tr.style.width = ((t1 - t0) / DAY * PXD + vw) + 'px';
     draw();
@@ -518,7 +510,7 @@ function mountScrub(root, st, t0, t1, tStart) {
   ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => sc.addEventListener(ev, () => { user = true; snap = null; }, { passive: true }));
   sc.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); }, { passive: true });
   sc.addEventListener('keydown', e => {
-    const step = (e.shiftKey ? (week ? 6 * HOUR : HOUR) : (week ? HOUR : 10 * 60000)) / DAY * PXD;
+    const step = (e.shiftKey ? HOUR : 10 * 60000) / DAY * PXD;
     if (e.key === 'ArrowRight') { sc.scrollLeft += step; e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { sc.scrollLeft -= step; e.preventDefault(); }
   });
@@ -528,11 +520,6 @@ function mountScrub(root, st, t0, t1, tStart) {
   sc.addEventListener('pointermove', e => { if (drag) sc.scrollLeft = drag.s - (e.clientX - drag.x); });
   const endDrag = () => { drag = null; sc.style.cursor = ''; };
   sc.addEventListener('pointerup', endDrag); sc.addEventListener('pointercancel', endDrag);
-  q('zoom').addEventListener('click', () => {
-    week = !week; S.zoom = week ? 'week' : 'day'; saveS();
-    q('zoom').setAttribute('aria-pressed', String(week));
-    layout();
-  });
   q('now').addEventListener('click', () => {
     const now = Date.now();
     mem.moved = false; user = false;

@@ -225,8 +225,6 @@ main { padding-block: 12px 8px; display: flex; flex-direction: column; gap: 12px
 .scrub-cursor { position: absolute; top: 0; bottom: 24px; left: 50%; width: 0; margin-left: -1px; border-left: 2px solid var(--accent-text); pointer-events: none; }
 .scrub-dot { position: absolute; left: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--accent-text); border: 3px solid var(--bg); pointer-events: none; }
 .scrub-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
-.scrub-foot .bt { display: flex; gap: 6px; flex: none; }
-.scrub-foot .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .scrub-y { position: absolute; top: 0; left: 6px; height: 214px; pointer-events: none; }
 .scrub-y span { position: absolute; left: 0; transform: translateY(-50%); font-family: var(--font-num); font-size: 11px; line-height: 1.2; color: var(--ink-soft); white-space: nowrap; padding: 0 3px; border-radius: 4px; background: color-mix(in srgb, var(--panel-2) 75%, transparent); }
 
@@ -789,7 +787,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { vfu, tid
 {
 'use strict';
 const STATIONS = [{"id":"doha","ar":"الدوحة","en":"Doha","lat":25.295,"lon":51.548,"mlat":25.33,"mlon":51.6,"hm":[0.3108,0.9825],"k":{"M2":[0.8102,50.15],"S2":[0.2604,100.12],"K1":[1.0,253.19],"O1":[0.4277,218.01],"M4":[0.1559,352.21],"MS4":[0.1252,49.73],"N2":[0.1552,23.38],"K2":[0.0709,104.16],"P1":[0.331,250.56],"Q1":[0.0828,200.57]}},{"id":"wakrah","ar":"الوكرة","en":"Al Wakrah","lat":25.17,"lon":51.605,"mlat":25.17,"mlon":51.66,"hm":[0.3343,0.8676],"k":{"M2":[0.8158,64.54],"S2":[0.219,101.41],"K1":[1.0,262.77],"O1":[0.4349,221.57],"M4":[0.0778,347.81],"MS4":[0.0249,324.99],"N2":[0.1562,44.78],"K2":[0.0596,104.39],"P1":[0.331,259.68],"Q1":[0.0841,201.14]}},{"id":"mesaieed","ar":"مسيعيد","en":"Mesaieed","lat":24.99,"lon":51.555,"mlat":24.99,"mlon":51.63,"hm":[0.3981,0.8836],"k":{"M2":[0.6258,87.47],"S2":[0.2821,117.62],"K1":[1.0,271.18],"O1":[0.4416,218.1],"M4":[0.0396,55.99],"MS4":[0.0211,103.76],"N2":[0.1198,71.31],"K2":[0.0768,120.06],"P1":[0.331,267.2],"Q1":[0.0854,191.78]}},{"id":"alkhor","ar":"الخور","en":"Al Khor","lat":25.683,"lon":51.51,"mlat":25.7,"mlon":51.58,"hm":[0.3895,0.8505],"note":"khorNote","k":{"M2":[0.6411,38.94],"S2":[0.1028,65.73],"K1":[1.0,263.18],"O1":[0.2446,129.23],"M4":[0.1029,264.71],"MS4":[0.1004,73.0],"N2":[0.1228,24.58],"K2":[0.028,67.89],"P1":[0.331,253.16],"Q1":[0.0473,62.83]}},{"id":"raslaffan","ar":"راس لفان","en":"Ras Laffan","lat":25.9148,"lon":51.5741,"mlat":25.93,"mlon":51.62,"hm":[0.3342,0.9733],"note":"laffanNote","k":{"M2":[1.0,38.64],"S2":[0.2463,75.01],"K1":[0.5527,235.2],"O1":[0.3657,190.65],"M4":[0.1234,277.7],"MS4":[0.0331,330.45],"N2":[0.1915,19.15],"K2":[0.0671,77.95],"P1":[0.1829,231.87],"Q1":[0.0708,168.57]}},{"id":"ruwais","ar":"الرويس","en":"Al Ruwais","lat":26.14,"lon":51.215,"mlat":26.18,"mlon":51.22,"hm":[0.5583,1.1482],"k":{"M2":[1.0,58.35],"S2":[0.3375,114.54],"K1":[0.2308,202.14],"O1":[0.1159,140.07],"M4":[0.0291,353.47],"MS4":[0.0542,64.25],"N2":[0.1915,28.24],"K2":[0.0919,119.09],"P1":[0.0764,197.5],"Q1":[0.0224,109.29]}},{"id":"dukhan","ar":"دخان","en":"Dukhan","lat":25.42,"lon":50.78,"mlat":25.42,"mlon":50.72,"hm":[0.2135,0.6637],"k":{"M2":[1.0,199.46],"S2":[0.23,270.01],"K1":[0.1039,265.96],"O1":[0.0659,198.98],"M4":[0.0102,127.6],"MS4":[0.0089,351.04],"N2":[0.1915,161.65],"K2":[0.0626,275.72],"P1":[0.0344,260.95],"Q1":[0.0128,165.78]}},{"id":"abusamra","ar":"أبو سمرة","en":"Abu Samra","lat":24.745,"lon":50.84,"mlat":24.8,"mlon":50.78,"k":{"M2":[1.0,192.48],"S2":[0.3499,272.05],"K1":[0.1605,325.47],"O1":[0.2661,222.07],"M4":[0.0363,233.73],"MS4":[0.0946,301.6],"N2":[0.1915,149.84],"K2":[0.0953,278.48],"P1":[0.0531,317.74],"Q1":[0.0515,170.8]}},{"id":"halul","ar":"حالول","en":"Halul","lat":25.6747,"lon":52.4091,"mlat":25.7,"mlon":52.38,"note":"halulNote","dyn":"om","k":null}];
-const VERSION = '1.9';
+const VERSION = '1.9.1';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -811,7 +809,7 @@ const STR = {
     sun: 'الشمس', sunrise: 'الشروق', sunset: 'الغروب',
     moonrise: 'شروق القمر', moonset: 'غروب القمر', active: 'أنشط وقت', nextPh: 'الطور الجاي', moonCal: 'تقويم القمر', ah: 'هـ',
     calHint: 'اضغط على أي يوم تشوف ماياته.', prevMonth: 'الشهر السابق', nextMonth: 'الشهر الجاي', curStr: 'قوة التيار', pctV: '{p}٪',
-    dIn: ['اليوم', 'باكر', 'بعد يومين'], dInN: 'بعد {n} أيام', dInM: 'بعد {n} يوم', weekBtn: 'أسبوع',
+    dIn: ['اليوم', 'باكر', 'بعد يومين'], dInN: 'بعد {n} أيام', dInM: 'بعد {n} يوم',
     vis: 'الرؤية', km: 'كم', pres: 'الضغط', mb: 'مليبار', sec: 'ث', week7: 'توقع سبعة أيام', wxOff: 'بدون اتصال', wxMore: 'تفاصيل الطقس',
     wxc: { clear: 'صحو', mostly: 'صحو غالباً', partly: 'غائم جزئياً', cloudy: 'غائم', fog: 'ضباب', drizzle: 'رذاذ', rain: 'مطر', heavy: 'مطر غزير', showers: 'زخات مطر', storm: 'عاصفة رعدية', snow: 'ثلج' },
     wind: 'الرياح', windNow: 'الرياح الحين', gust: 'هبات', temp: 'الحرارة', hum: 'الرطوبة', waves: 'الموج', sst: 'حرارة البحر',
@@ -869,7 +867,7 @@ const STR = {
     sun: 'Sun', sunrise: 'Sunrise', sunset: 'Sunset',
     moonrise: 'Moonrise', moonset: 'Moonset', active: 'Most active', nextPh: 'Next phase', moonCal: 'Moon calendar', ah: 'AH',
     calHint: 'Tap a day to see its tides.', prevMonth: 'Previous month', nextMonth: 'Next month', curStr: 'Current', pctV: '{p}%',
-    dIn: ['today', 'tomorrow', 'in 2 days'], dInN: 'in {n} days', dInM: 'in {n} days', weekBtn: 'Week',
+    dIn: ['today', 'tomorrow', 'in 2 days'], dInN: 'in {n} days', dInM: 'in {n} days',
     vis: 'Visibility', km: 'km', pres: 'Pressure', mb: 'hPa', sec: 's', week7: '7-day forecast', wxOff: 'Offline', wxMore: 'Weather details',
     wxc: { clear: 'Clear', mostly: 'Mostly clear', partly: 'Partly cloudy', cloudy: 'Cloudy', fog: 'Fog', drizzle: 'Drizzle', rain: 'Rain', heavy: 'Heavy rain', showers: 'Showers', storm: 'Thunderstorm', snow: 'Snow' },
     wind: 'Wind', windNow: 'Wind now', gust: 'gusts', temp: 'Temp', hum: 'Humidity', waves: 'Waves', sst: 'Sea temp',
@@ -925,7 +923,7 @@ const HMONTHS = {
 };
 
 /* ================= settings ================= */
-const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0, prayGps: false, zoom: 'day',
+const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0, prayGps: false,
   troll: { tab: 'spoon', depthUnit: 'm', rods: null } };
 function loadS() {
   let s = null;
@@ -937,7 +935,7 @@ function loadS() {
   if (!['auto', 'dark', 'light'].includes(o.theme)) o.theme = 'auto';
   if (!['kn', 'kmh', 'ms'].includes(o.wind)) o.wind = 'kn';
   o.hadj = [-1, 0, 1].includes(o.hadj) ? o.hadj : 0;
-  if (!['day', 'week'].includes(o.zoom)) o.zoom = 'day';
+  delete o.zoom;
   o.tday = 0;
   if (!o.troll || typeof o.troll !== 'object') o.troll = Object.assign({}, DEF.troll);
   return o;
@@ -1175,7 +1173,7 @@ function scrubHtml(st, t0, t1, tStart) {
       <div class="scrub-y" data-s="yax" aria-hidden="true"></div>
       <div class="scrub-cursor"></div><div class="scrub-dot" data-s="dot"></div>
     </div>
-    <div class="scrub-foot"><span class="small muted">${esc(t('scrubHint'))}</span><span class="bt"><button type="button" class="btn sm" data-s="zoom" aria-pressed="${S.zoom === 'week'}">${esc(t('weekBtn'))}</button><button type="button" class="btn sm" data-s="now">${esc(t('nowBtn'))}</button></span></div>
+    <div class="scrub-foot"><span class="small muted">${esc(t('scrubHint'))}</span><button type="button" class="btn sm" data-s="now">${esc(t('nowBtn'))}</button></div>
     ${st.hm ? `<p class="small muted" style="margin:6px 0 0">${esc(t('heightsNote'))}</p>` : ''}
   </div>`;
 }
@@ -1187,7 +1185,7 @@ function mountScrub(root, st, t0, t1, tStart) {
   const ext = tideExtremes(st, t0 - 4 * DAY, t1 + 4 * DAY, 6);
   const rg = tideRange(st), span = rg.hi - rg.lo;
   const H = 214, AX = 24, padT = 54, padB = AX + 44;      // AX: hour axis band at the bottom
-  let PXD = 600, padL = 0, cur = Math.min(t1, Math.max(t0, mem.moved ? mem.cur : tStart)), raf = 0, user = false, lastW = 0, snap = null, week = S.zoom === 'week';
+  let PXD = 600, padL = 0, cur = Math.min(t1, Math.max(t0, mem.moved ? mem.cur : tStart)), raf = 0, user = false, lastW = 0, snap = null;
   const uid = st.id + '-' + S.tab, base = H - AX;
   const xOf = ms => padL + (ms - t0) / DAY * PXD;
   const yOf = v => padT + (1 - (v - rg.lo) / span) * (H - padT - padB);
@@ -1237,13 +1235,6 @@ function mountScrub(root, st, t0, t1, tStart) {
     for (let d = qMidnight(a0); d < a1 + DAY; d += DAY) {
       const xm = xOf(d);
       if (d > a0) o += `<line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="0" y2="${H}" stroke="var(--rule)" stroke-width="1.5"/>`;
-      if (week) {   // week view: weekday on top, date at the bottom, no hour ticks
-        const xc = xOf(d + 12 * HOUR), p = qParts(d + 12 * HOUR);
-        if (xc < -30 || xc > W + 30) continue;
-        o += txt(xc, 17, WEEKDAYS[S.lang][p.wd], { fs: 11, fw: 600, c: 'var(--ink-soft)', f: '--font-ui' });
-        if (Math.abs(xc - xNow) > 26) o += txt(xc, H - 7, String(p.d), { fs: 11.5, c: 'var(--ink-soft)' });
-        continue;
-      }
       if (d + DAY > a0 && d < a1) o += txt(xm + 8, 17, dateLbl(d + 3 * HOUR, true), { fs: 12.5, fw: 600, c: 'var(--ink-soft)', a: 'start', f: '--font-ui' });
       for (let h = 3; h < 24; h += 3) {
         const xx = xOf(d + h * HOUR);
@@ -1257,7 +1248,6 @@ function mountScrub(root, st, t0, t1, tStart) {
     for (const e of ext) {
       if (e.t < a0 || e.t > a1) continue;
       const xx = xOf(e.t), yy = yOf(e.h), up = e.type === 'H';
-      if (week) { o += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="2.4" fill="var(--ink)"/>`; continue; }
       o += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`;
       if (xx - last[e.type] < 62) continue;
       last[e.type] = xx;
@@ -1274,7 +1264,7 @@ function mountScrub(root, st, t0, t1, tStart) {
   function layout() {
     const vw = sc.clientWidth;
     if (!vw) return;
-    PXD = week ? Math.max(36, vw / 7) : Math.round(Math.max(420, vw * 1.45));
+    PXD = Math.round(Math.max(420, vw * 1.45));
     padL = vw / 2;
     tr.style.width = ((t1 - t0) / DAY * PXD + vw) + 'px';
     draw();
@@ -1306,7 +1296,7 @@ function mountScrub(root, st, t0, t1, tStart) {
   ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => sc.addEventListener(ev, () => { user = true; snap = null; }, { passive: true }));
   sc.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); }, { passive: true });
   sc.addEventListener('keydown', e => {
-    const step = (e.shiftKey ? (week ? 6 * HOUR : HOUR) : (week ? HOUR : 10 * 60000)) / DAY * PXD;
+    const step = (e.shiftKey ? HOUR : 10 * 60000) / DAY * PXD;
     if (e.key === 'ArrowRight') { sc.scrollLeft += step; e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { sc.scrollLeft -= step; e.preventDefault(); }
   });
@@ -1316,11 +1306,6 @@ function mountScrub(root, st, t0, t1, tStart) {
   sc.addEventListener('pointermove', e => { if (drag) sc.scrollLeft = drag.s - (e.clientX - drag.x); });
   const endDrag = () => { drag = null; sc.style.cursor = ''; };
   sc.addEventListener('pointerup', endDrag); sc.addEventListener('pointercancel', endDrag);
-  q('zoom').addEventListener('click', () => {
-    week = !week; S.zoom = week ? 'week' : 'day'; saveS();
-    q('zoom').setAttribute('aria-pressed', String(week));
-    layout();
-  });
   q('now').addEventListener('click', () => {
     const now = Date.now();
     mem.moved = false; user = false;

@@ -1,6 +1,6 @@
 # مايات قطر · Qatar Tides
 
-تطبيق ويب لصيادين قطر: الوقفة، السقي والثبر، أوقات المد والجزر مع رسم تسحبه وتعرف الوقت والمستوى بالضبط (يوم أو أسبوع)، الحمل والفساد وقوة التيار، الرياح والطقس وتوقع سبعة أيام، أوقات الصلاة والقبلة، القمر (شروقه وغروبه وأنشط وقت وتقويم القمر للشهر العربي)، الإحداثيات والتحويل، حاسبة الترولنق، والعلامات.
+تطبيق ويب لصيادين قطر: الوقفة، السقي والثبر، أوقات المد والجزر مع رسم تسحبه وتعرف الوقت والمستوى بالضبط، الحمل والفساد وقوة التيار، الرياح والطقس وتوقع سبعة أيام، أوقات الصلاة والقبلة، القمر (شروقه وغروبه وأنشط وقت وتقويم القمر للشهر العربي)، الإحداثيات والتحويل، حاسبة الترولنق، والعلامات.
 
 **افتح التطبيق:** https://i-7bm.github.io/mayat-qatar/
 
@@ -14,7 +14,7 @@
 
 ## English
 
-A phone-first web app (installable PWA) for fishing in Qatar: waqfa countdown, rising/falling tide, a swipeable tide graph (day or week) that reads the exact time and level under the cursor, haml/fasad and the day's current strength, wind, weather and a 7-day forecast, prayer times and qibla, the moon (rise, set, most active times, a Hijri-month moon calendar), coordinates and a converter, a trolling line calculator, and saved marks.
+A phone-first web app (installable PWA) for fishing in Qatar: waqfa countdown, rising/falling tide, a swipeable tide graph that reads the exact time and level under the cursor, haml/fasad and the day's current strength, wind, weather and a 7-day forecast, prayer times and qibla, the moon (rise, set, most active times, a Hijri-month moon calendar), coordinates and a converter, a trolling line calculator, and saved marks.
 
 - **Tides** are computed on the device from harmonic constants (`data/stations.json`). The constants were fitted to the Qatar Meteorology Department's published high/low times. Median timing error is 6–8 min at most ports and about 17 min at Al Khor. Ras Laffan was fitted to a global tide model, so it is approximate. Halul has no tide table at all: the phone works its tides out once from Open-Meteo's ocean-model sea level and then keeps them offline (approximate).
 - **Heights** in metres are approximate (≈), above chart datum.
