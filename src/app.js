@@ -1,7 +1,7 @@
 {
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
-const VERSION = '1.9.1';
+const VERSION = '1.9.2';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,7 +13,7 @@ const STR = {
     app: 'مايات قطر', sub: 'المد والجزر والوقفة · بتوقيت قطر',
     today: 'اليوم', tides: 'المد والجزر', weather: 'الطقس', prayer: 'الصلاة', tools: 'الأدوات', home: 'الرئيسية',
     move: 'الحركة', water: 'الماية', windTile: 'الهوا', leftToWaqfa: 'باقي على الوقفة', hiLo: 'أعلى مد وأدنى جزر', highest: 'أعلى', lowest: 'أدنى',
-    waveHt: 'ارتفاع الموج', wavesFromTo: 'من {a} إلى {b} م', untilT: 'لين {t}', sajiW: 'سقي', thabarW: 'ثبر', choosePort: 'اختر المنطقة', halulNote: 'حالول ما لها جدول مد رسمي، فأوقاتها محسوبة على جوالك من نموذج بحري عالمي (\u2066Open\u2011Meteo\u2069)، وهي تقريبية.', dynLoading: 'جاري حساب مد {p} من النموذج البحري…', dynNeedNet: 'مد {p} يتحسب أول مرة من الإنترنت، وبعدها يشتغل بدون اتصال. تأكد من الاتصال وجرّب.', dynFitErr: 'ما قدرنا نحسب مد {p} من البيانات اللي وصلت. جرّب بعدين.', dynTry: 'احسب المد',
+    waveHt: 'ارتفاع الموج', wavesFromTo: 'من {a} إلى {b} م', untilT: 'إلى {t}', sajiW: 'سقي', thabarW: 'ثبر', choosePort: 'اختر المنطقة', halulNote: 'حالول ما لها جدول مد رسمي، فأوقاتها محسوبة على جوالك من نموذج بحري عالمي (\u2066Open\u2011Meteo\u2069)، وهي تقريبية.', dynLoading: 'جاري حساب مد {p} من النموذج البحري…', dynNeedNet: 'مد {p} يتحسب أول مرة من الإنترنت، وبعدها يشتغل بدون اتصال. تأكد من الاتصال وجرّب.', dynFitErr: 'ما قدرنا نحسب مد {p} من البيانات اللي وصلت. جرّب بعدين.', dynTry: 'احسب المد',
     nextWaqfa: 'الوقفة الجاية', hm: 'ساعات : دقائق باقية', waqfaH: 'وقفة المد {t}', waqfaL: 'وقفة الجزر {t}',
     saji: 'سقي ↑', thabar: 'ثبر ↓', sajiLong: 'الماية سقي (طالعة)', thabarLong: 'الماية ثبر (نازلة)',
     prev: 'السابقة {t}', next: 'الجاية {t}', high: 'مد', low: 'جزر', todayTides: 'مايات اليوم',
