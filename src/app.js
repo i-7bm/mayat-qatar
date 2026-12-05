@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.11.1';
+const VERSION = '1.11.2';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1551,6 +1551,8 @@ function copyText(txt) {
 }
 
 /* ================= events ================= */
+// No zooming (H asked, v1.11.2). Safari lets people pinch even with user-scalable=no, so its gesture events are stopped too.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 $('nav').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]');
   if (!b || b.dataset.tab === S.tab) return;
