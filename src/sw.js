@@ -1,5 +1,5 @@
 // Qatar Tides: offline cache. Bump CACHE when the app changes.
-const CACHE = 'mayat-qatar-v6';
+const CACHE = 'mayat-qatar-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {

@@ -1,7 +1,7 @@
 {
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
-const VERSION = '1.5';
+const VERSION = '1.6';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx2:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,7 +11,9 @@ const pad = n => String(n).padStart(2, '0');
 const STR = {
   ar: {
     app: 'مايات قطر', sub: 'المد والجزر والوقفة · بتوقيت قطر',
-    today: 'اليوم', tides: 'المد والجزر', weather: 'الطقس', prayer: 'الصلاة', tools: 'الأدوات',
+    today: 'اليوم', tides: 'المد والجزر', weather: 'الطقس', prayer: 'الصلاة', tools: 'الأدوات', home: 'الرئيسية',
+    move: 'الحركة', water: 'الماية', windTile: 'الهوا', leftToWaqfa: 'باقي على الوقفة', hiLo: 'أعلى مد وأدنى جزر', highest: 'أعلى', lowest: 'أدنى',
+    waveHt: 'ارتفاع الموج', wavesFromTo: 'من {a} إلى {b} م', untilT: 'لين {t}', sajiW: 'سجي', thabarW: 'ثبر', choosePort: 'اختر المنطقة',
     nextWaqfa: 'الوقفة الجاية', hm: 'ساعات : دقائق باقية', waqfaH: 'وقفة المد {t}', waqfaL: 'وقفة الجزر {t}',
     saji: 'سجي ↑', thabar: 'ثبر ↓', sajiLong: 'الماية سجي (طالع)', thabarLong: 'الماية ثبر (نازل)',
     prev: 'السابقة {t}', next: 'الجاية {t}', high: 'مد', low: 'جزر', todayTides: 'مايات اليوم',
@@ -62,7 +64,9 @@ const STR = {
   },
   en: {
     app: 'Qatar Tides', sub: 'Tides, waqfa and haml · Qatar time',
-    today: 'Today', tides: 'Tides', weather: 'Weather', prayer: 'Prayer', tools: 'Tools',
+    today: 'Today', tides: 'Tides', weather: 'Weather', prayer: 'Prayer', tools: 'Tools', home: 'Home',
+    move: 'Movement', water: 'Water', windTile: 'Wind', leftToWaqfa: 'Time to the waqfa', hiLo: 'Highest high, lowest low', highest: 'Highest', lowest: 'Lowest',
+    waveHt: 'Wave height', wavesFromTo: '{a} to {b} m', untilT: 'until {t}', sajiW: 'Saji', thabarW: 'Thabar', choosePort: 'Choose a port',
     nextWaqfa: 'Next waqfa', hm: 'hours : minutes left', waqfaH: 'High-water stand {t}', waqfaL: 'Low-water stand {t}',
     saji: 'Saji ↑', thabar: 'Thabar ↓', sajiLong: 'Saji: water rising', thabarLong: 'Thabar: water falling',
     prev: 'Last {t}', next: 'Next {t}', high: 'High', low: 'Low', todayTides: "Today's tides",
@@ -191,10 +195,22 @@ const BF_COL = ['var(--b1)', 'var(--b2)', 'var(--b3)', 'var(--b4)', 'var(--b5)']
 const I = {
   gear: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   pin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
-  today: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  today: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
+  pinFill: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.4 7-12a7 7 0 0 0-14 0c0 5.6 7 12 7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.7" fill="var(--panel)"/></svg>',
+  caret: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9h13L12 16.5z" fill="currentColor"/></svg>',
+  check: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  cal: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="12" cy="15" r="1.5" fill="currentColor" stroke="none"/></svg>',
+  moonSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>',
+  waveSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9.5c2.4 0 2.4-2.5 4.8-2.5s2.4 2.5 4.7 2.5 2.4-2.5 4.8-2.5 2.4 2.5 4.7 2.5"/><path d="M2.5 16c2.4 0 2.4-2.5 4.8-2.5S9.7 16 12 16s2.4-2.5 4.8-2.5S19.2 16 21.5 16"/></svg>',
+  moveSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-3.5-3.5"/><path d="M20 16H6l3.5 3.5"/></svg>',
+  windSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10.5a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12.5h15a3 3 0 1 1-3 3"/><path d="M3 17h7"/></svg>',
+  arrUp: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>',
+  arrDown: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5.5 12.5 12 19l6.5-6.5"/></svg>',
+  rise: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17a5 5 0 0 1 10 0"/><path d="M3 17h18M12 3.5v6M9 6.5l3-3 3 3"/></svg>',
+  set: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17a5 5 0 0 1 10 0"/><path d="M3 17h18M12 3.5v6M9 6.5l3 3 3-3"/></svg>',
   tides: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 9c2.5 0 2.5-2.5 5-2.5S9.5 9 12 9s2.5-2.5 5-2.5S19.5 9 22 9"/><path d="M2 15c2.5 0 2.5-2.5 5-2.5S9.5 15 12 15s2.5-2.5 5-2.5 2.5 2.5 5 2.5"/></svg>',
   weather: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h8"/></svg>',
-  prayer: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
+  prayer: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/><path d="M4 10.5l8 4 8-4"/></svg>',
   tools: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   prev: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   next: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'
@@ -329,10 +345,20 @@ function mountScrub(root, st, t0, t1, tStart) {
       if (b > a) o += `<rect x="${a.toFixed(1)}" y="0" width="${(b - a).toFixed(1)}" height="${H}" fill="var(--night)"/>`;
       if (e > c) o += `<rect x="${c.toFixed(1)}" y="0" width="${(e - c).toFixed(1)}" height="${H}" fill="var(--night)"/>`;
     }
-    let path = '';
-    for (let ms = t0, i = 0; ms <= t1; ms += 10 * 60000, i++) path += (i ? 'L' : 'M') + xOf(ms).toFixed(1) + ' ' + yOf(tideAt(st, ms)).toFixed(1);
+    let path = '', up = '', dn = '', dir = null, px = 0, py = 0, pv = null;
+    for (let ms = t0, i = 0; ms <= t1; ms += 10 * 60000, i++) {
+      const v = tideAt(st, ms), x = xOf(ms).toFixed(1), y = yOf(v).toFixed(1);
+      path += (i ? 'L' : 'M') + x + ' ' + y;
+      if (pv != null) {
+        const d = v > pv ? 'u' : 'd';
+        if (d !== dir) { if (d === 'u') up += `M${px} ${py}`; else dn += `M${px} ${py}`; dir = d; }
+        if (d === 'u') up += `L${x} ${y}`; else dn += `L${x} ${y}`;
+      }
+      px = x; py = y; pv = v;
+    }
     o += `<path d="${path}L${xOf(t1).toFixed(1)} ${H - AX}L${xOf(t0).toFixed(1)} ${H - AX}Z" fill="var(--sea-fill)"/>`;
-    o += `<path d="${path}" fill="none" stroke="var(--sea)" stroke-width="2.6" stroke-linejoin="round"/>`;
+    o += `<path d="${up}" fill="none" stroke="var(--up)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`;
+    o += `<path d="${dn}" fill="none" stroke="var(--down)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`;
     o += `<line x1="0" x2="${W}" y1="${H - AX}" y2="${H - AX}" stroke="var(--rule)" stroke-width="1"/>`;
     for (let d = qMidnight(t0); d < t1 + DAY; d += DAY) {
       const xm = xOf(d);
@@ -350,7 +376,7 @@ function mountScrub(root, st, t0, t1, tStart) {
     for (const e of ext) {
       if (e.t < t0 || e.t > t1) continue;
       const xx = xOf(e.t), yy = yOf(e.h), up = e.type === 'H';
-      o += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="4" fill="var(--bg)" stroke="var(--sea)" stroke-width="2.2"/>`;
+      o += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`;
       if (xx - last[e.type] < 62) continue;
       last[e.type] = xx;
       const y1 = up ? yy - 24 : yy + 21, y2 = up ? yy - 11 : yy + 34;
@@ -431,17 +457,28 @@ function applyChrome() {
   $('app-sub').textContent = t('sub');
   $('settings-btn').innerHTML = I.gear;
   $('settings-btn').setAttribute('aria-label', t('settings'));
-  $('nav').innerHTML = TABS.map(k => `<button type="button" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}>${I[k]}<span>${esc(t(k))}</span></button>`).join('');
+  document.body.dataset.tab = S.tab;
+  $('nav').innerHTML = TABS.map(k => `<button type="button" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}>${I[k]}<span>${esc(t(k === 'today' ? 'home' : k))}</span></button>`).join('');
   renderPorts();
 }
+// one pill in the header shows the port; tapping it opens the list
 function renderPorts() {
-  const show = S.tab !== 'tools';
-  $('ports').hidden = !show;
-  $('ports').setAttribute('aria-label', S.lang === 'ar' ? 'المنطقة' : 'Port');
-  $('ports').innerHTML = `<button type="button" class="port gps" data-port="gps">${I.pin}${esc(t('gpsPort'))}</button>` +
-    STATIONS.map(st => `<button type="button" class="port" data-port="${st.id}" aria-pressed="${st.id === S.station}">${esc(sName(st))}</button>`).join('');
-  const on = $('ports').querySelector('[aria-pressed="true"]');
-  if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const st = station();
+  $('portbar').hidden = S.tab === 'tools';
+  $('port-pill').innerHTML = `${I.pinFill}<span>${esc(sName(st))}</span>${I.caret}`;
+  $('port-pill').setAttribute('aria-label', `${t('choosePort')}: ${sName(st)}`);
+}
+function openPorts() {
+  $('sheet-box').innerHTML = `
+    <div class="row"><h2 id="sheet-title" style="margin:0;font-size:19px;color:var(--ink)">${esc(t('choosePort'))}</h2><button type="button" class="btn sm" data-act="close">${esc(t('close'))}</button></div>
+    <div class="plist2">
+      <button type="button" class="prt gps" data-port="gps">${I.pin}<span>${esc(t('gpsPort'))}</span></button>
+      ${STATIONS.map(st => `<button type="button" class="prt" data-port="${st.id}" aria-pressed="${st.id === S.station}"><span>${esc(sName(st))}</span>${st.id === S.station ? I.check : ''}</button>`).join('')}
+    </div>`;
+  sheetReturn = $('port-pill');
+  $('sheet').hidden = false;
+  const cur = $('sheet-box').querySelector('[aria-pressed="true"]') || $('sheet-box').querySelector('button');
+  if (cur) cur.focus();
 }
 function render() {
   const fn = { today: vToday, tides: vTides, weather: vWeather, prayer: vPrayer, tools: vTools }[S.tab];
@@ -455,44 +492,97 @@ let afterHooks = [];
 function afterRender() { const h = afterHooks; afterHooks = []; h.forEach(f => f()); }
 
 /* ================= Today ================= */
+let todayNext = null, todayPrev = null;
+function fmtCount(ms) { const s = Math.max(0, Math.floor(ms / 1000)); return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60); }
+// icons inside the state tiles: a dashed ring with the water's movement or strength
+function tileIcon(kind) {
+  const ring = '<circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="5.5 5" opacity=".9"/>';
+  const wave = (y, w) => `<path d="M15 ${y}c4.3 0 4.3-3.6 8.6-3.6s4.3 3.6 8.6 3.6 4.3-3.6 8.6-3.6 4.3 3.6 8.6 3.6" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round"/>`;
+  const g = kind === 'up' ? `<path d="M32 33V13M24.5 20.5 32 13l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>${wave(42, 3)}${wave(50, 3)}`
+    : kind === 'down' ? `<path d="M32 13v20M24.5 25.5 32 33l7.5-7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>${wave(42, 3)}${wave(50, 3)}`
+    : kind === 'haml' ? `${wave(24, 3.6)}${wave(33, 3.6)}${wave(42, 3.6)}`
+    : `${wave(29, 3)}${wave(39, 3)}`;
+  return `<div class="tico"><svg viewBox="0 0 64 64" aria-hidden="true">${ring}${g}</svg></div>`;
+}
+// small wind rose: needle points downwind, like the weather tab
+function roseSvg(deg) {
+  const ticks = [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="32" y1="${a % 90 ? 8 : 6}" x2="32" y2="${a % 90 ? 11 : 12}" transform="rotate(${a} 32 32)" stroke="currentColor" stroke-width="${a % 90 ? 1.6 : 2.4}" opacity="${a % 90 ? 0.55 : 1}"/>`).join('');
+  const needle = deg == null ? '' : `<path d="M32 21 L38.5 42 L32 37.5 L25.5 42 Z" fill="currentColor" transform="rotate(${(deg + 180) % 360} 32 32)"/>`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="32" cy="32" r="18" fill="none" stroke="currentColor" stroke-width="1" opacity=".35"/>${ticks}<text x="32" y="19.5" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)" font-family="var(--font-ui)">${S.lang === 'ar' ? 'ش' : 'N'}</text>${needle}</svg>`;
+}
 function vToday() {
   const st = station(), now = Date.now(), d0 = qMidnight(now);
-  const w = waqfaState(st, now);
-  const ev = dayExtremes(st, d0);
+  const w = waqfaState(st, now), ev = dayExtremes(st, d0);
   const hij = hijriOfMs(now), hf = hamlFasad(hij.d), mo = moonInfo(now), pt = prayerTimes(d0, st.lat, st.lon);
+  todayNext = w.next; todayPrev = w.prev;
   const frac = w.prev && w.next ? (now - w.prev.t) / (w.next.t - w.prev.t) : 0;
-  const left = w.next ? w.next.t - now : 0, lh = Math.floor(left / HOUR), lm = Math.floor((left % HOUR) / 60000);
+  const hi = ev.filter(e => e.type === 'H').sort((a, b) => b.h - a.h)[0], lo = ev.filter(e => e.type === 'L').sort((a, b) => a.h - b.h)[0];
+  const hl = (k, e) => `<div class="hl ${k}"><span class="hb">${k === 'hi' ? I.arrUp : I.arrDown}</span><div><span class="k">${esc(t(k === 'hi' ? 'highest' : 'lowest'))}</span><b>${timeHtml(e.t)}</b><small>${esc(levelTxt(st, e.h))}</small></div></div>`;
   afterHooks.push(() => loadWx(st, false, 'today'));
   return `
-  <section class="card hero" aria-labelledby="wq">
-    <div class="row"><span class="label" id="wq">${esc(t('nextWaqfa'))} · ${esc(sName(st))}</span><span class="state">${esc(t(w.rising ? 'saji' : 'thabar'))}</span></div>
-    <div class="count" data-live="count"><span class="ltr">${lh}:${pad(lm)}</span><small>${esc(t('hm'))}</small></div>
-    <div class="what">${w.next ? esc(t(w.next.type === 'H' ? 'waqfaH' : 'waqfaL', { t: fmtT(w.next.t) })) : ''}</div>
+  <div class="datebar">
+    <span>${I.cal}${esc(dateLbl(now, true))}</span><i aria-hidden="true"></i><span>${I.moonSm}${esc(hij.d + ' ' + HMONTHS[S.lang][hij.m - 1])}</span>
+  </div>
+  <div class="tiles">
+    <section class="tile ${w.rising ? 'up' : 'down'}">
+      <div class="tl">${I.moveSm}<span>${esc(t('move'))}</span></div>
+      <b class="tv">${esc(t(w.rising ? 'sajiW' : 'thabarW'))}</b>
+      ${tileIcon(w.rising ? 'up' : 'down')}
+      <div class="tc">${w.next ? esc(t('untilT', { t: fmtT(w.next.t) })) : ''}</div>
+    </section>
+    <section class="tile ${hf.kind}">
+      <div class="tl">${I.waveSm}<span>${esc(t('water'))}</span></div>
+      <b class="tv">${esc(t(hf.kind))}</b>
+      ${tileIcon(hf.kind)}
+      <div class="tc">${esc(t('dayOf', { d: hf.day, n: hf.len }))}</div>
+    </section>
+    <section class="tile wind" id="tile-wind">
+      <div class="tl">${I.windSm}<span>${esc(t('windTile'))}</span></div>
+      <b class="tv" data-w="spd">–</b>
+      <div class="tico" data-w="rose">${roseSvg(null)}</div>
+      <div class="tc" data-w="dir">${esc(t('wxLoading'))}</div>
+    </section>
+  </div>
+  <section class="card waqfa" aria-labelledby="wq">
+    <div class="wq-t" id="wq">${I.waveSm}<span>${esc(t('leftToWaqfa'))}</span>${I.waveSm}</div>
+    <div class="wq-c" data-live="count">${fmtCount(w.next ? w.next.t - now : 0)}</div>
+    <div class="wq-w">${w.next ? esc(t(w.next.type === 'H' ? 'waqfaH' : 'waqfaL', { t: fmtT(w.next.t) })) : ''}</div>
     <div class="bar" aria-hidden="true"><i data-live="bar" style="width:${(Math.min(1, Math.max(0, frac)) * 100).toFixed(1)}%"></i></div>
     <div class="ends"><span>${w.prev ? esc(t('prev', { t: fmtT(w.prev.t) })) : ''}</span><span>${esc(t(w.rising ? 'sajiLong' : 'thabarLong'))}</span></div>
   </section>
+  <section class="card">
+    <h2 class="ct">${I.waveSm}<span>${esc(t('hiLo'))}</span></h2>
+    <div class="hl2">${hi ? hl('hi', hi) : ''}${lo ? hl('lo', lo) : ''}</div>
+    <div class="wv" data-w="waves">${I.waveSm}<span>${esc(t('waveHt'))}</span><b>…</b></div>
+  </section>
   <section class="card" aria-labelledby="tt">
-    <div class="row" style="margin-bottom:8px"><h2 id="tt" style="margin:0">${esc(t('todayTides'))}</h2><span class="muted small">${esc(sName(st))}</span></div>
+    <div class="row" style="margin-bottom:10px"><h2 class="ct" id="tt" style="margin:0">${I.tides}<span>${esc(t('todayTides'))}</span></h2><span class="legend"><i class="up"></i>${esc(t('sajiW'))}<i class="down"></i>${esc(t('thabarW'))}</span></div>
     ${scrubHtml(st, d0 - DAY, d0 + 8 * DAY, now)}
     <div class="events">${ev.map(e => `<div class="ev ${e.type}"><div class="t">${timeHtml(e.t)}</div><div class="k">${esc(t(e.type === 'H' ? 'high' : 'low'))}</div></div>`).join('')}</div>
     ${st.note ? `<p class="note small" style="margin:10px 0 0">${esc(t(st.note))}</p>` : ''}
   </section>
-  <div class="grid2">
-    <section class="card" style="color:var(--${hf.kind})">
-      <h2>${esc(t('hijriLbl'))}</h2>
-      <span class="tag ${hf.kind}">${esc(t(hf.kind))} · ${esc(t(hf.kind + 'D'))}</span>
-      <div class="dots" aria-label="${esc(t('dayOf', { d: hf.day, n: hf.len }))}">${Array.from({ length: hf.len }, (_, i) => `<i class="${i < hf.day ? 'on' : ''}"></i>`).join('')}</div>
-      <p class="small" style="margin:6px 0 0;color:var(--ink)">${esc(t('dayOf', { d: hf.day, n: hf.len }))}</p>
-      <p class="small muted" style="margin:2px 0 0">${esc(hijriLbl(hij))}</p>
-    </section>
-    <section class="card">
-      <h2>${esc(t('moon'))}</h2>
-      <div class="row" style="justify-content:flex-start;gap:10px;color:var(--ink)">${moonSvg(mo.illum, mo.waxing, 46)}<div><b>${esc(moonName(mo.elong))}</b><div class="small muted">${esc(t('lit', { p: Math.round(mo.illum * 100) }))}</div></div></div>
-      <p class="small muted" style="margin:8px 0 0">${esc(t('sunrise'))} <span class="ltr">${esc(fmtT(pt.sunrise))}</span> · ${esc(t('sunset'))} <span class="ltr">${esc(fmtT(pt.set))}</span></p>
-    </section>
-  </div>
-  <section class="card" id="wx-today" aria-live="polite"><h2>${esc(t('windNow'))}</h2><p class="muted" style="margin:0">${esc(t('wxLoading'))}</p></section>
+  <section class="card sunmoon">
+    <div>${moonSvg(mo.illum, mo.waxing, 30)}<b class="nm">${esc(moonName(mo.elong))}</b><span>${esc(t('lit', { p: Math.round(mo.illum * 100) }))}</span></div>
+    <div>${I.rise}<b class="ltr">${esc(fmtT(pt.sunrise))}</b><span>${esc(t('sunrise'))}</span></div>
+    <div>${I.set}<b class="ltr">${esc(fmtT(pt.set))}</b><span>${esc(t('sunset'))}</span></div>
+  </section>
   <p class="foot">${esc(t('disclaimer'))} ${esc(t('worksOffline'))}</p>`;
+}
+// wind tile and today's wave range, once the weather arrives
+function todayWx(d) {
+  const tile = $('tile-wind');
+  if (tile) {
+    const c = (d && d.f && d.f.current) || {}, kn = c.wind_speed_10m, dir = c.wind_direction_10m;
+    tile.querySelector('[data-w="spd"]').innerHTML = kn == null ? '–' : `${windVal(kn)}<small>${esc(windUnit())}</small>`;
+    tile.querySelector('[data-w="rose"]').innerHTML = roseSvg(dir == null ? null : dir);
+    tile.querySelector('[data-w="dir"]').innerHTML = dir == null ? esc(t('wxErr')) : `${esc(dirName(dir))}<br>${esc(t('gust'))} <span class="ltr">${windVal(c.wind_gusts_10m || 0)}</span>`;
+  }
+  const wv = document.querySelector('[data-w="waves"] b');
+  if (wv) {
+    const mh = d && d.m && d.m.hourly, p = qParts(Date.now()), day = `${p.y}-${pad(p.m)}-${pad(p.d)}`;
+    const vals = mh && mh.wave_height ? mh.time.map((tm, i) => tm.startsWith(day) ? mh.wave_height[i] : null).filter(v => v != null) : [];
+    wv.textContent = vals.length ? t('wavesFromTo', { a: Math.min(...vals).toFixed(1), b: Math.max(...vals).toFixed(1) }) : '–';
+  }
 }
 
 /* ================= Tides ================= */
@@ -564,10 +654,11 @@ async function getWx(st, force) {
 function loadWx(st, force, where) {
   getWx(st, force).then(d => {
     if (S.station !== st.id) return;
-    if (where === 'today' && S.tab === 'today' && $('wx-today')) $('wx-today').innerHTML = wxTodayHtml(d);
+    if (where === 'today' && S.tab === 'today') todayWx(d);
     if (where === 'weather' && S.tab === 'weather' && $('wx-body')) $('wx-body').innerHTML = wxFullHtml(d);
   }).catch(() => {
-    const box = where === 'today' ? $('wx-today') : $('wx-body');
+    if (where === 'today') { if (S.tab === 'today' && S.station === st.id) todayWx(null); return; }
+    const box = $('wx-body');
     if (!box || S.station !== st.id) return;
     box.innerHTML = `${where === 'today' ? `<h2>${esc(t('windNow'))}</h2>` : ''}<p class="muted" style="margin:0 0 10px">${esc(t('wxErr'))}</p><button type="button" class="btn sm" data-act="wx-retry" data-where="${where}">${esc(t('retry'))}</button>`;
   });
@@ -597,7 +688,6 @@ function windNowBlock(d) {
     </div>
     <p class="small muted" style="margin:10px 0 0">${esc(stamp)}</p>`;
 }
-function wxTodayHtml(d) { return `<h2>${esc(t('windNow'))}</h2>${windNowBlock(d)}`; }
 function wxFullHtml(d) {
   const h = d.f.hourly, i0 = nowIdx(h.time), mh = d.m && d.m.hourly ? d.m.hourly : null;
   let hours = '';
@@ -1213,7 +1303,8 @@ function openSettings() {
   const btn = $('sheet-box').querySelector('[data-act="close"]');
   if (btn) btn.focus();
 }
-function closeSettings() { $('sheet').hidden = true; $('settings-btn').focus(); }
+let sheetReturn = null;
+function closeSettings() { $('sheet').hidden = true; (sheetReturn || $('settings-btn')).focus(); sheetReturn = null; }
 
 /* ================= utils ================= */
 let toastTimer = 0;
@@ -1241,19 +1332,20 @@ $('nav').addEventListener('click', e => {
   const nb = $('nav').querySelector(`[data-tab="${S.tab}"]`);
   if (nb) nb.focus();
 });
-$('ports').addEventListener('click', e => {
-  const b = e.target.closest('[data-port]');
-  if (!b) return;
-  if (b.dataset.port === 'gps') { pickNearest(); return; }
-  if (b.dataset.port === S.station) return;
-  S.station = b.dataset.port; saveS(); renderPorts(); render();
-});
+$('port-pill').addEventListener('click', openPorts);
 $('settings-btn').addEventListener('click', openSettings);
 $('sheet').addEventListener('click', e => {
   if (e.target === $('sheet')) { closeSettings(); return; }
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.act === 'close') { closeSettings(); return; }
+  if (b.dataset.port) {
+    const pid = b.dataset.port;
+    closeSettings();
+    if (pid === 'gps') pickNearest();
+    else if (pid !== S.station) { S.station = pid; saveS(); renderPorts(); render(); }
+    return;
+  }
   if (b.dataset.set) {
     const k = b.dataset.set, v = b.dataset.val;
     S[k] = v === 'true' ? true : v === 'false' ? false : (k === 'hadj' ? +v : v);
@@ -1330,15 +1422,21 @@ function tick() {
     const key = w.next ? Math.round(w.next.t / 60000) : 0;
     if (((lastNext !== null && key !== lastNext) || now - lastFull > 5 * 60000) && now - scrubBusy > 15000) { lastFull = now; lastNext = key; render(); return; }
     lastNext = key;
-    const c = document.querySelector('[data-live="count"] .ltr'), bar = document.querySelector('[data-live="bar"]');
-    if (c && w.next) { const left = w.next.t - now; c.textContent = Math.floor(left / HOUR) + ':' + pad(Math.floor((left % HOUR) / 60000)); }
-    if (bar && w.prev && w.next) bar.style.width = (Math.min(1, Math.max(0, (now - w.prev.t) / (w.next.t - w.prev.t))) * 100).toFixed(1) + '%';
   } else if (S.tab === 'prayer') {
     const el = document.querySelector('[data-live="pcount"]');
     if (el) { const at = +el.dataset.at; if (at <= now) render(); else el.textContent = t('inT', { t: fmtDur(at - now) }); }
   }
 }
 setInterval(tick, 20000);
+setInterval(() => {
+  if (document.hidden || S.tab !== 'today' || !todayNext) return;
+  const now = Date.now(), c = document.querySelector('[data-live="count"]');
+  if (!c) return;
+  if (now >= todayNext.t) { if (now - scrubBusy > 15000) render(); return; }
+  c.textContent = fmtCount(todayNext.t - now);
+  const bar = document.querySelector('[data-live="bar"]');
+  if (bar && todayPrev) bar.style.width = (Math.min(1, Math.max(0, (now - todayPrev.t) / (todayNext.t - todayPrev.t))) * 100).toFixed(1) + '%';
+}, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastFull = 0; tick(); } });
 
 applyChrome();

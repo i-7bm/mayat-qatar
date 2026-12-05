@@ -67,7 +67,7 @@ MANIFEST = {
     "name": "مايات قطر · Qatar Tides", "short_name": "مايات قطر",
     "description": "المد والجزر والوقفة والحمل والفساد والرياح وأوقات الصلاة لصيادي قطر",
     "lang": "ar", "dir": "rtl", "start_url": "./", "scope": "./", "display": "standalone",
-    "background_color": "#061a22", "theme_color": "#061a22",
+    "background_color": "#06101e", "theme_color": "#06101e",
     "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
               {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
               {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
@@ -76,19 +76,19 @@ MANIFEST = {
 def icon(size, maskable=False):
     from PIL import Image, ImageDraw
     S = 1024
-    im = Image.new("RGB", (S, S), "#061a22")
+    im = Image.new("RGB", (S, S), "#06101e")
     d = ImageDraw.Draw(im)
     cx, cy, r = 650, 330, 150  # crescent moon
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill="#f6c318")
     d.ellipse([cx - r + 70, cy - r - 30, cx + r + 70, cy + r - 30], fill="#061a22")
-    for i, (y0, w, col) in enumerate([(560, 34, "#33c7b8"), (680, 34, "#33c7b8"), (800, 34, "#1f8f86")]):
+    for i, (y0, w, col) in enumerate([(560, 34, "#3ddc97"), (680, 34, "#4cc3d6"), (800, 34, "#5aa9ff")]):
         rr, x = w / 2, 120.0  # waves drawn as stamped circles for smooth edges
         while x <= 904:
             yy = y0 + 46 * math.sin((x - 120) / 785 * 2 * math.pi * 1.5 + i * 0.9)
             d.ellipse([x - rr, yy - rr, x + rr, yy + rr], fill=col)
             x += 1.5
     if maskable:
-        im2 = Image.new("RGB", (S, S), "#061a22")
+        im2 = Image.new("RGB", (S, S), "#06101e")
         small = im.resize((int(S * 0.78), int(S * 0.78)), Image.LANCZOS)
         im2.paste(small, ((S - small.width) // 2, (S - small.height) // 2))
         im = im2
