@@ -1,7 +1,7 @@
 {
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
-const VERSION = '1.8';
+const VERSION = '1.9';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,10 +27,10 @@ const STR = {
     vis: 'الرؤية', km: 'كم', pres: 'الضغط', mb: 'مليبار', sec: 'ث', week7: 'توقع سبعة أيام', wxOff: 'بدون اتصال', wxMore: 'تفاصيل الطقس',
     wxc: { clear: 'صحو', mostly: 'صحو غالباً', partly: 'غائم جزئياً', cloudy: 'غائم', fog: 'ضباب', drizzle: 'رذاذ', rain: 'مطر', heavy: 'مطر غزير', showers: 'زخات مطر', storm: 'عاصفة رعدية', snow: 'ثلج' },
     wind: 'الرياح', windNow: 'الرياح الحين', gust: 'هبات', temp: 'الحرارة', hum: 'الرطوبة', waves: 'الموج', sst: 'حرارة البحر',
-    period: 'الدورة', from: 'من {d}', updated: 'تحديث {t}', stale: 'محفوظ من {t} · بلا اتصال',
+    period: 'الدورة', from: '{d}', updated: 'تحديث {t}', stale: 'محفوظ من {t} · بلا اتصال',
     wxLoading: 'جاري جلب الطقس…', wxErr: 'تعذّر جلب الطقس. تأكد من الاتصال بالإنترنت.', retry: 'إعادة المحاولة',
     next48: 'الـ 48 ساعة الجاية', week: 'الأسبوع', windMap: 'خريطة الرياح', wxSrc: 'بيانات الطقس: Open-Meteo.com',
-    dirs: ['الشمال', 'الشمال الشرقي', 'الشرق', 'الجنوب الشرقي', 'الجنوب', 'الجنوب الغربي', 'الغرب', 'الشمال الغربي'],
+    dirs: ['شمالية', 'شمالية شرقية', 'شرقية', 'جنوبية شرقية', 'جنوبية', 'جنوبية غربية', 'غربية', 'شمالية غربية'],
     bf: ['خفيف', 'معتدل', 'نشط', 'قوي', 'عاصف'], bft: 'بوفورت {n}',
     kn: 'عقدة', kmh: 'كم/س', ms: 'م/ث', m: 'م',
     prayers: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' },
