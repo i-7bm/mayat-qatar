@@ -283,6 +283,64 @@ function currentStrength(st, d0) {
   return Math.min(1, dayMove(st, d0) / st._mvMax);
 }
 
+/* ---- Fish activity, in the manner of the solunar forecasts in fishing apps (H asked for one like Fishing Points').
+   Major periods: the moon overhead or underfoot, an hour either side. Minor periods: moonrise and moonset, half an hour
+   either side. The day score weighs the moon's phase (new and full best), the day's current strength, and solunar
+   periods that meet sunrise or sunset. The curve through the day adds first and last light and moving water.
+   An estimate, as every solunar table is. ---- */
+let FA_EV = {}, FA_N = 0;
+function faEvents(d, lat, lon) {
+  const k = d + '|' + lat + '|' + lon;
+  if (!FA_EV[k]) { if (++FA_N > 600) { FA_EV = {}; FA_N = 1; } FA_EV[k] = { m: moonEvents(d, lat, lon), s: prayerTimes(d, lat, lon) }; }
+  return FA_EV[k];
+}
+const FA_LEVELS = [0.42, 0.58];   // score limits for low / average / high: about a third of the days of 2026 each at Doha
+function fishActivity(st, d0, noCurve) {
+  const MIN = 60000, maj = [], mnr = [], sun = [];
+  let rise = null, set = null;
+  for (const k of [-1, 0, 1]) {   // neighbours too: a transit just after midnight still lifts the last hour of the day
+    const e = faEvents(d0 + k * DAY, st.lat, st.lon);
+    for (const x of [e.m.up, e.m.lo]) if (x != null) maj.push(x);
+    for (const x of [e.m.rise, e.m.set]) if (x != null) mnr.push(x);
+    sun.push(e.s.rise, e.s.set);
+    if (!k) { rise = e.s.rise; set = e.s.set; }
+  }
+  const moon = (1 + Math.cos(2 * moonInfo(d0 + 12 * HOUR).elong * D2R)) / 2;
+  const tide = st.k ? currentStrength(st, d0) : null;
+  let light = 0;
+  const periods = [];
+  for (const [list, kind, half, w] of [[maj, 'maj', HOUR, 1], [mnr, 'min', 30 * MIN, 0.7]]) for (const T of list) {
+    if (T < d0 || T >= d0 + DAY) continue;
+    let best = -1, gap = 90 * MIN;
+    sun.forEach((s, i) => { if (Math.abs(T - s) < gap) { gap = Math.abs(T - s); best = i; } });
+    if (best >= 0) light = Math.max(light, w * (1 - gap / (90 * MIN)));
+    periods.push({ kind, c: T, a: T - half, b: T + half, sun: best < 0 ? null : best % 2 ? 'set' : 'rise' });
+  }
+  periods.sort((p, q) => p.a - q.a);
+  const score = 0.40 * moon + 0.35 * (tide == null ? 0.7 : tide) + 0.25 * light;   // no tide table yet (Halul): a typical day's current
+  const out = { score, level: score < FA_LEVELS[0] ? 0 : score < FA_LEVELS[1] ? 1 : 2, moon, tide, light, periods, rise, set };
+  if (noCurve) return out;
+  // activity every 10 minutes from midnight to midnight, 0..1
+  const bump = (t, T, half) => { const x = Math.abs(t - T) / half; return x >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * x); };
+  const N = 144, rate = [];
+  let rmax = 0;
+  if (st.k) for (let i = 0; i <= N; i++) {
+    const t = d0 + i * 10 * MIN, r = Math.abs(tideAt(st, t + 5 * MIN) - tideAt(st, t - 5 * MIN));
+    rate.push(r); if (r > rmax) rmax = r;
+  }
+  out.curve = [];
+  for (let i = 0; i <= N; i++) {
+    const t = d0 + i * 10 * MIN;
+    let a = 0, b = 0, c = 0;
+    for (const T of maj) a = Math.max(a, bump(t, T, 90 * MIN));
+    for (const T of mnr) b = Math.max(b, 0.65 * bump(t, T, 60 * MIN));
+    for (const T of sun) c = Math.max(c, 0.5 * bump(t, T, 75 * MIN));
+    const f = rmax ? 0.45 * rate[i] / rmax * (0.4 + 0.6 * tide) : 0;
+    out.curve.push((1 - (1 - a) * (1 - b) * (1 - c) * (1 - f)) * (0.55 + 0.45 * score));
+  }
+  return out;
+}
+
 /* ---- Hijri date (Umm al-Qura via Intl, tabular fallback) ---- */
 let HIJRI_FMT = null;
 function hijriFmt() {
@@ -499,4 +557,4 @@ function fmtCoord(v, isLat, mode) {
   if (mi === 60) { mi = 0; dg += 1; }
   return `${dg}° ${String(mi).padStart(2, '0')}′ ${sec.padStart(4, '0')}″ ${h}`;
 }
-if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, fitTide, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, moonPos, moonPhaseIdx, nextPhase, moonEvents, dayMove, currentStrength, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, kfSvg, kfCurve, DAY, HOUR };
+if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, fitTide, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, moonPos, moonPhaseIdx, nextPhase, moonEvents, dayMove, currentStrength, fishActivity, FA_LEVELS, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, kfSvg, kfCurve, DAY, HOUR };

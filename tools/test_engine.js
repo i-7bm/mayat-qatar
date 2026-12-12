@@ -73,3 +73,21 @@ if (bad) { console.error('\nFAIL: a port has a median error above 20 min'); proc
   }
   console.log(`knots: ${n} step pictures drawn, slowest knot ${slow[0]} ${slow[1]} ms`);
 }
+
+// Fish activity: about a third of the days in each level at Doha, majors on the moon's transits, stronger on haml days
+{
+  const st = ST.find(s => s.id === "doha"), lv = [0, 0, 0];
+  let haml = 0, nh = 0, fasad = 0, nf = 0, bad = 0;
+  for (let d = Date.UTC(2026, 0, 1) - 3 * c.HOUR; d < Date.UTC(2027, 0, 1) - 3 * c.HOUR; d += c.DAY) {
+    const f = c.fishActivity(st, d, true), me = c.moonEvents(d, st.lat, st.lon);
+    lv[f.level]++;
+    for (const x of [me.up, me.lo]) if (x != null && !f.periods.some(p => p.kind === 'maj' && Math.abs(p.c - x) < 60000 && p.b - p.a === 2 * c.HOUR)) bad++;
+    const hd = c.hamlFasad(c.hijriOf(...(p => [p.y, p.m, p.d])(c.qParts(d + 12 * c.HOUR)), 0).d).kind;
+    if (hd === 'haml') { haml += f.score; nh++; } else { fasad += f.score; nf++; }
+  }
+  const share = lv.map(n => n / 365);
+  if (share.some(x => x < 0.25 || x > 0.42)) { console.error('FAIL: fish activity levels at Doha', lv); process.exit(1); }
+  if (bad) { console.error('FAIL: major periods off the moon transits on', bad, 'occasions'); process.exit(1); }
+  if (haml / nh < fasad / nf + 0.1) { console.error('FAIL: haml days should score clearly higher than fasad days', (haml / nh).toFixed(2), (fasad / nf).toFixed(2)); process.exit(1); }
+  console.log(`fish activity at Doha 2026: low/average/high days ${lv.join('/')}, mean score haml ${(haml / nh * 100).toFixed(0)} % vs fasad ${(fasad / nf * 100).toFixed(0)} %`);
+}

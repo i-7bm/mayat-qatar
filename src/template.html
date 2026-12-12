@@ -128,6 +128,43 @@ main { padding-block: 12px 8px; display: flex; flex-direction: column; gap: 12px
 .sbar { width: 76%; height: 5px; border-radius: 9px; background: color-mix(in srgb, var(--c) 20%, var(--panel-2)); overflow: hidden; }
 .sbar i { display: block; height: 100%; border-radius: 9px; background: var(--c); }
 /* Today: weather and moon cards side by side */
+/* fish activity: card on Today, sheet with chart, periods, reasons and coming days */
+.fa { width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: start; color: inherit; }
+.fa-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fa .ct2 { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; }
+.fa .ct2 svg { color: var(--accent-text); }
+.fa-lv { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+.fa-lv.l0 { color: var(--ink-soft); } .fa-lv.l1 { color: var(--accent-text); } .fa-lv.l2 { color: var(--up); }
+.stars { display: inline-flex; gap: 1px; font-size: 14px; line-height: 1; }
+.stars i { font-style: normal; opacity: .25; } .stars i.on { opacity: 1; }
+.fa-mid { display: flex; align-items: center; gap: 12px; }
+.fa-sc { font-family: var(--font-num); font-size: 42px; font-weight: 700; line-height: 1; color: var(--ink); }
+.fa-sc small { font-size: .5em; margin-inline-start: 2px; color: var(--ink-soft); }
+.fa-st { font-size: 13.5px; line-height: 1.4; color: var(--ink-soft); }
+.fa-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.fa-chart .fa-area { fill: rgba(246,195,24,.2); }
+.fa-chart .fa-line { fill: none; stroke: var(--accent-text); stroke-width: 2.2; stroke-linejoin: round; }
+.fa-chart .fa-maj { fill: rgba(246,195,24,.17); }
+.fa-chart .fa-min { fill: rgba(246,195,24,.08); }
+.fa .more { align-self: center; font-size: 12.5px; font-weight: 600; color: var(--accent-text); }
+.fa-sum { display: flex; align-items: center; justify-content: space-between; margin: 12px 2px 6px; }
+.fa-sum .fa-lv { font-size: 17px; } .fa-sum .stars { font-size: 18px; }
+.fa-h3 { margin: 16px 0 8px; font-size: 14.5px; font-weight: 700; color: var(--ink-soft); }
+.fa-per { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fa-per li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: var(--panel-2); font-size: 14px; }
+.fa-per li.maj { box-shadow: inset 3px 0 0 var(--accent); } .fa-per li.min { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+[dir="rtl"] .fa-per li.maj { box-shadow: inset -3px 0 0 var(--accent); } [dir="rtl"] .fa-per li.min { box-shadow: inset -3px 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+.fa-per b { min-width: 56px; text-transform: capitalize; } .fa-per span { font-family: var(--font-num); font-size: 17px; font-weight: 700; }
+.fa-per em { margin-inline-start: auto; font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--waqfa); }
+.fa-fx { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; margin-bottom: 10px; font-size: 14px; }
+.fa-fx b { font-family: var(--font-num); font-size: 17px; }
+.fa-fx .sbar { grid-column: 1 / -1; width: 100%; --c: var(--accent); }
+.fa-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.fa-day { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 8px; border: 0; border-radius: 12px; background: var(--panel-2); color: inherit; }
+.fa-day span:first-child { font-size: 10.5px; color: var(--ink-soft); white-space: nowrap; }
+.fa-day b { font-family: var(--font-num); font-size: 18px; line-height: 1; }
+.fa-day .stars { font-size: 10px; }
+.fa-day.sel { box-shadow: inset 0 0 0 1.5px var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
 .wm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .wm > .card { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px; text-align: center; color: inherit; }
 .wm .ct2 { display: flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 700; margin-bottom: 4px; }
