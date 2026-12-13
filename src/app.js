@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.12.1';
+const VERSION = '1.12.2';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -797,7 +797,6 @@ function vToday() {
     <div class="bar" aria-hidden="true"><i data-live="bar" style="width:${(Math.min(1, Math.max(0, frac)) * 100).toFixed(1)}%"></i></div>
     <div class="ends"><span>${w.prev ? esc(t('prev', { t: fmtT(w.prev.t) })) : ''}</span><span>${esc(t(w.rising ? 'sajiLong' : 'thabarLong'))}</span></div>
   </section>
-  ${faCard(st, now, d0)}
   <section class="card">
     <h2 class="ct">${I.waveSm}<span>${esc(t('hiLo'))}</span></h2>
     <div class="hl2">${hi ? hl('hi', hi) : ''}${lo ? hl('lo', lo) : ''}</div>
@@ -809,6 +808,7 @@ function vToday() {
     <div class="events">${ev.map(e => `<div class="ev ${e.type}"><div class="t">${timeHtml(e.t)}</div><div class="k">${esc(t(e.type === 'H' ? 'high' : 'low'))}</div></div>`).join('')}</div>
     ${st.note ? `<p class="note small" style="margin:10px 0 0">${esc(t(st.note))}</p>` : ''}
   </section>
+  ${faCard(st, now, d0)}
   ${wmCards(st, now, d0)}
   <p class="foot">${esc(t('disclaimer'))} ${esc(t('worksOffline'))}</p>`;
 }
