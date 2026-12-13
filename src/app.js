@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.12';
+const VERSION = '1.12.1';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -45,9 +45,9 @@ const STR = {
     pos: 'موقعي', conv: 'المحوّل', marks: 'مواقعي', troll: 'الترولنق', knots: 'الربطات',
     kAll: 'الكل', kFish: 'صيد', kBoat: 'بحرية', kSteps: 'الخطوات', kTip: 'نصيحة', kVideo: 'شوف فيديو',
     fish: 'نشاط السمك', faLv: ['ضعيف', 'متوسط', 'عالي'], faMaj: 'رئيسية', faMin: 'فرعية', faNow: 'الحين فترة {k} إلى {t}',
-    faNext: 'الجاية: فترة {k} من {a} إلى {b}', faNone: 'خلصت فترات اليوم', faMore: 'التفاصيل والأيام الجاية', faTimes: 'أوقات الصيد',
+    faNext: 'الجاية: فترة {k} من {a} إلى {b}', faNone: 'خلصت فترات اليوم', faMore: 'التفاصيل', faTimes: 'أوقات الصيد',
     faWhy: 'ليش هالتقييم', faMoon: 'طور القمر', faTide: 'قوة التيار', faLight: 'فترات مع الشروق أو الغروب', faRise: 'مع الشروق',
-    faSet: 'مع الغروب', faDays: 'الأيام الجاية', faNoTide: 'ما في جدول مد لهالميناء بعد، فحسبنا التيار على يوم عادي.',
+    faSet: 'مع الغروب', faAt: 'نشاط {l} {p}', faIn: 'فترة {k}', faDrag: 'اسحب على الرسم عشان تشوف أي وقت', faSlider: 'الوقت على رسم نشاط السمك', faNoTide: 'ما في جدول مد لهالميناء بعد، فحسبنا التيار على يوم عادي.',
     faNote: 'تقدير من القمر والشمس وحركة الماية مثل جداول السولونار، مب وعد. الرئيسية: القمر فوق أو تحت، ساعة قبل وبعد. الفرعية: شروق القمر وغروبه، نص ساعة قبل وبعد.',
     kTest: 'جرّب كل ربطة بشدة قوية قبل ما تعتمد عليها، خصوصاً في ربط القارب والباورة.',
     locate: 'حدد موقعي', locating: 'جاري تحديد الموقع…', acc: 'الدقة ± {m} م',
@@ -110,9 +110,9 @@ const STR = {
     pos: 'Position', conv: 'Convert', marks: 'Marks', troll: 'Trolling', knots: 'Knots',
     kAll: 'All', kFish: 'Fishing', kBoat: 'Boat', kSteps: 'Steps', kTip: 'Tip', kVideo: 'Watch a video',
     fish: 'Fish activity', faLv: ['Low', 'Average', 'High'], faMaj: 'major', faMin: 'minor', faNow: 'Now: {k} period until {t}',
-    faNext: 'Next: {k} period {a} – {b}', faNone: "Today's periods are over", faMore: 'Details and coming days', faTimes: 'Fishing times',
+    faNext: 'Next: {k} period {a} – {b}', faNone: "Today's periods are over", faMore: 'Details', faTimes: 'Fishing times',
     faWhy: 'Why this rating', faMoon: 'Moon phase', faTide: 'Current', faLight: 'Periods at sunrise or sunset', faRise: 'at sunrise',
-    faSet: 'at sunset', faDays: 'Coming days', faNoTide: "No tide table for this port yet, so a typical day's current is used.",
+    faSet: 'at sunset', faAt: '{l} activity {p}', faIn: '{k} period', faDrag: 'Drag across the chart to read any time', faSlider: 'Time on the fish activity chart', faNoTide: "No tide table for this port yet, so a typical day's current is used.",
     faNote: 'An estimate from the moon, the sun and the moving water, like solunar tables, not a promise. Major: the moon overhead or underfoot, an hour either side. Minor: moonrise and moonset, half an hour either side.',
     kTest: 'Test every knot with a hard pull before you rely on it, especially when tying up the boat or the anchor.',
     locate: 'Find my position', locating: 'Finding your position…', acc: 'accuracy ± {m} m',
@@ -590,9 +590,9 @@ function openPorts() {
 let mcalOff = 0;   // Hijri months from the current one
 // Qatar midnight of day 1 of the Hijri month `off` months from now (follows the Hijri adjustment setting)
 /* ---- fish activity: a card on Today and a sheet with the day's chart, periods, reasons and the coming days ---- */
-let faOff = 0;   // days from today shown in the sheet
+const FA_NOW = [0.3, 0.55];   // activity limits for low / average / high at a moment: high is about a tenth of the time, mostly in major periods
 const faStars = lv => `<span class="stars" aria-hidden="true">${[0, 1, 2].map(i => `<i${i <= lv ? ' class="on"' : ''}>★</i>`).join('')}</span>`;
-function faChart(fa, d0, now, big) {
+function faChart(fa, d0, now, big, live) {
   const W = 320, H = big ? 150 : 96, padT = 10, padB = 20, padX = 4, M10 = 600000;
   const x = ms => padX + (ms - d0) / DAY * (W - 2 * padX), y = v => padT + (1 - v) * (H - padT - padB), base = H - padB;
   let o = `<rect x="${x(d0)}" y="0" width="${Math.max(0, x(fa.rise) - x(d0)).toFixed(1)}" height="${base}" fill="var(--night)"/>`
@@ -611,8 +611,9 @@ function faChart(fa, d0, now, big) {
   if (now >= d0 && now < d0 + DAY) {
     const i = (now - d0) / M10, k = Math.floor(i), v = fa.curve[k] + (fa.curve[Math.min(k + 1, fa.curve.length - 1)] - fa.curve[k]) * (i - k);
     o += `<line x1="${x(now).toFixed(1)}" x2="${x(now).toFixed(1)}" y1="${padT - 6}" y2="${base}" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 4"/>`
-      + `<circle cx="${x(now).toFixed(1)}" cy="${y(v).toFixed(1)}" r="5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>`;
+      + (live ? '' : `<circle cx="${x(now).toFixed(1)}" cy="${y(v).toFixed(1)}" r="5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>`);
   }
+  if (live) o += `<g class="fa-cur"><line x1="0" x2="0" y1="${padT - 6}" y2="${base}"/><circle cx="0" cy="0" r="6"/></g>`;
   return `<svg class="fa-chart" viewBox="0 0 ${W} ${H}" aria-hidden="true">${o}</svg>`;
 }
 function faStatus(fa, now) {
@@ -631,37 +632,54 @@ function faCard(st, now, d0) {
     <span class="more">${esc(t('faMore'))}</span>
   </button>`;
 }
-function openFishAct(focusSel) {
-  const st = station(), now = Date.now(), today0 = qMidnight(now), d0 = today0 + faOff * DAY, ar = S.lang === 'ar';
+function openFishAct() {
+  const st = station(), now = Date.now(), d0 = qMidnight(now);
   const fa = fishActivity(st, d0), pct = v => v == null ? '–' : t('pctV', { p: Math.round(v * 100) });
   const per = fa.periods.map(p => `<li class="${p.kind}"><b>${esc(t(p.kind === 'maj' ? 'faMaj' : 'faMin'))}</b><span>${rangeHtml(p.a, p.b)}</span>${p.sun ? `<em>${esc(t(p.sun === 'rise' ? 'faRise' : 'faSet'))}</em>` : ''}</li>`).join('');
   const fx = (k, v, extra) => `<div class="fa-fx"><span>${esc(t(k))}${extra ? ` <small class="muted">· ${esc(extra)}</small>` : ''}</span><b class="ltr">${esc(pct(v))}</b><span class="sbar" aria-hidden="true"><i style="width:${v == null ? 0 : Math.round(v * 100)}%"></i></span></div>`;
-  let days = '';
-  for (let i = 0; i < 14; i++) {
-    const di = today0 + i * DAY, f = fishActivity(st, di, true), p = qParts(di), wd = WEEKDAYS[S.lang][p.wd];
-    days += `<button type="button" class="fa-day${i === faOff ? ' sel' : ''}" data-faday="${i}"${i === faOff ? ' aria-current="date"' : ''} aria-label="${esc(`${dateLbl(di, true)}: ${t('faLv')[f.level]}, ${Math.round(f.score * 100)}%`)}"><span>${esc(wd)}</span><b>${p.d}</b><span class="fa-lv l${f.level}">${faStars(f.level)}</span></button>`;
-  }
   $('sheet-box').innerHTML = `
-    <div class="mc-head">
-      <button type="button" class="icon-btn" data-fa="-1" aria-label="${esc(ar ? 'اليوم السابق' : 'Previous day')}">${ar ? I.prev : I.next}</button>
-      <div><h2 id="sheet-title">${esc(t('fish'))}</h2><span class="small muted">${esc(dateLbl(d0, true))} · ${esc(sName(st))}</span></div>
-      <button type="button" class="icon-btn" data-fa="1" aria-label="${esc(ar ? 'اليوم التالي' : 'Next day')}">${ar ? I.next : I.prev}</button>
-    </div>
+    <div class="fa-head"><h2 id="sheet-title">${esc(t('fish'))}</h2><span class="small muted">${esc(dateLbl(d0, true))} · ${esc(sName(st))}</span></div>
     <div class="fa-sum"><span class="fa-lv l${fa.level}">${faStars(fa.level)}<b>${esc(t('faLv')[fa.level])}</b></span><b class="fa-sc ltr">${Math.round(fa.score * 100)}<small>${S.lang === 'ar' ? '٪' : '%'}</small></b></div>
-    ${faChart(fa, d0, now, true)}
-    ${d0 === today0 ? `<p class="fa-st" style="text-align:center;margin:6px 0 0">${esc(faStatus(fa, now))}</p>` : ''}
+    <p class="fa-read" id="fa-read"></p>
+    <div class="fa-live" id="fa-live" role="slider" tabindex="0" aria-label="${esc(t('faSlider'))}" aria-valuemin="0" aria-valuemax="1435">${faChart(fa, d0, now, true, true)}</div>
+    <p class="small muted fa-hint">${esc(t('faDrag'))}</p>
+    <p class="fa-st fa-stc">${esc(faStatus(fa, now))}</p>
     <h3 class="fa-h3">${esc(t('faTimes'))}</h3>
     <ul class="fa-per">${per || `<li>${esc(t('faNone'))}</li>`}</ul>
     <h3 class="fa-h3">${esc(t('faWhy'))}</h3>
     ${fx('faMoon', fa.moon, moonName(moonInfo(d0 + 12 * HOUR).elong))}${fx('faTide', fa.tide)}${fx('faLight', fa.light)}
     ${fa.tide == null ? `<p class="small muted">${esc(t('faNoTide'))}</p>` : ''}
-    <h3 class="fa-h3">${esc(t('faDays'))}</h3>
-    <div class="fa-days">${days}</div>
     <p class="small muted" style="margin:12px 0 0">${esc(t('faNote'))}</p>
     <button type="button" class="btn" data-act="close" style="width:100%;margin-top:12px">${esc(t('close'))}</button>`;
   $('sheet').hidden = false;
-  const f = (focusSel && $('sheet-box').querySelector(focusSel)) || $('sheet-box').querySelector('[data-act="close"]');
-  if (f) f.focus({ preventScroll: true });
+  mountFaScrub(fa, d0, now);
+  $('sheet-box').querySelector('[data-act="close"]').focus({ preventScroll: true });
+}
+// drag across the chart (or use the arrow keys) to read the activity at any time of today; starts at now
+function mountFaScrub(fa, d0, now) {
+  const box = $('fa-live'), svg = box.querySelector('svg'), cur = svg.querySelector('.fa-cur'), out = $('fa-read');
+  const W = 320, H = 150, padT = 10, padB = 20, padX = 4, M5 = 300000;
+  const x = ms => padX + (ms - d0) / DAY * (W - 2 * padX), y = v => padT + (1 - v) * (H - padT - padB);
+  const at = ms => { const i = (ms - d0) / 600000, k = Math.min(Math.floor(i), fa.curve.length - 2); return fa.curve[k] + (fa.curve[k + 1] - fa.curve[k]) * (i - k); };
+  let tm = 0;
+  const set = ms => {
+    tm = Math.min(d0 + DAY - M5, Math.max(d0, Math.round(ms / M5) * M5));
+    const v = at(tm), lv = v < FA_NOW[0] ? 0 : v < FA_NOW[1] ? 1 : 2, p = fa.periods.find(q => q.a <= tm && tm < q.b);
+    cur.querySelector('line').setAttribute('x1', x(tm).toFixed(1)); cur.querySelector('line').setAttribute('x2', x(tm).toFixed(1));
+    cur.querySelector('circle').setAttribute('cx', x(tm).toFixed(1)); cur.querySelector('circle').setAttribute('cy', y(v).toFixed(1));
+    const txt = `${fmtT(tm)} · ${t('faAt', { l: t('faLv')[lv], p: t('pctV', { p: Math.round(v * 100) }) })}${p ? ' · ' + t('faIn', { k: t(p.kind === 'maj' ? 'faMaj' : 'faMin') }) : ''}`;
+    out.innerHTML = `<bdi>${esc(fmtT(tm))}</bdi> · <span class="fa-lv l${lv}">${esc(t('faAt', { l: t('faLv')[lv], p: t('pctV', { p: Math.round(v * 100) }) }))}</span>${p ? ` · <b>${esc(t('faIn', { k: t(p.kind === 'maj' ? 'faMaj' : 'faMin') }))}</b>` : ''}`;
+    box.setAttribute('aria-valuenow', String((tm - d0) / 60000)); box.setAttribute('aria-valuetext', txt);
+  };
+  const fromX = e => { const r = svg.getBoundingClientRect(); return d0 + ((e.clientX - r.left) / r.width * W - padX) / (W - 2 * padX) * DAY; };
+  box.addEventListener('pointerdown', e => { box.setPointerCapture(e.pointerId); set(fromX(e)); });
+  box.addEventListener('pointermove', e => { if (box.hasPointerCapture(e.pointerId)) set(fromX(e)); });
+  box.addEventListener('keydown', e => {
+    const step = { ArrowRight: 10, ArrowLeft: -10, ArrowUp: 10, ArrowDown: -10, PageUp: 60, PageDown: -60 }[e.key];
+    if (step) set(tm + step * 60000); else if (e.key === 'Home') set(d0); else if (e.key === 'End') set(d0 + DAY); else return;
+    e.preventDefault();
+  });
+  set(now);
 }
 function hMonthStart(off) {
   const today0 = qMidnight(Date.now());
@@ -1665,8 +1683,6 @@ $('sheet').addEventListener('click', e => {
     return;
   }
   if (b.dataset.mcal) { mcalOff += +b.dataset.mcal; openMoonCal(`[data-mcal="${b.dataset.mcal}"]`); return; }
-  if (b.dataset.fa) { faOff += +b.dataset.fa; openFishAct(`[data-fa="${b.dataset.fa}"]`); return; }
-  if (b.dataset.faday) { faOff = +b.dataset.faday; openFishAct(`[data-faday="${faOff}"]`); $('sheet-box').scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (b.dataset.mday) {
     S.tday = Math.round((+b.dataset.mday - qMidnight(Date.now())) / DAY); S.tab = 'tides'; saveS();
     closeSettings(); scrubMem = {}; applyChrome(); render(); window.scrollTo(0, 0); return;
@@ -1706,7 +1722,7 @@ $('view').addEventListener('click', e => {
   const act = b.dataset.act;
   if (act === 'wx-retry') { loadWx(station(), true, b.dataset.where); const box = b.dataset.where === 'today' ? $('wx-today') : $('wx-body'); if (box) box.insertAdjacentHTML('beforeend', `<p class="small muted">${esc(t('wxLoading'))}</p>`); }
   else if (act === 'moon-cal') { mcalOff = 0; sheetReturn = b; openMoonCal(); }
-  else if (act === 'fish') { faOff = 0; sheetReturn = b; openFishAct(); }
+  else if (act === 'fish') { sheetReturn = b; openFishAct(); }
   else if (act === 'go-wx') { S.tab = 'weather'; saveS(); applyChrome(); render(); window.scrollTo(0, 0); }
   else if (act === 'knot-back') {
     const id = knotSel; knotSel = null; render();
