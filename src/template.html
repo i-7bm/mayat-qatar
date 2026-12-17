@@ -185,6 +185,30 @@ main { padding-block: 12px 8px; display: flex; flex-direction: column; gap: 12px
 .fp-p { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; justify-content: flex-end; text-align: end; }
 .fp-p b { font-family: var(--font-num); font-size: 21px; } .fp-p .fp-bad { font-size: 13px; font-weight: 600; color: var(--waqfa); } .fp-p small { color: var(--ink-soft); font-size: 12px; }
 .fp-p em { font-style: normal; font-size: 12px; font-weight: 700; font-family: var(--font-num); } .fp-p em.up { color: var(--down); } .fp-p em.dn { color: var(--up); }
+/* fish calculator (Prices tool) */
+.fp-list li .fp-add { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--rule); background: var(--panel-2); color: var(--accent-text); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.fp-list li .fp-add:active { background: var(--accent); color: #111; } .fp-add-x { flex: none; width: 34px; }
+.fp-list li .fp-n { flex: 1; min-width: 0; }
+.fc .ct { margin-bottom: 4px; } .fc .ct svg { color: var(--accent-text); } .fc .ct:focus { outline: none; }
+.fc-line { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.fc-top, .fc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fc-n { font-size: 15px; font-weight: 600; } .fc-n small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+.fc-x { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: none; color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.fc-row { margin-top: 6px; }
+.fc-kg { display: inline-flex; align-items: center; gap: 6px; }
+.fc-kg button { width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid var(--rule); background: var(--panel-2); font-size: 20px; font-weight: 700; line-height: 1; padding: 0; color: inherit; }
+.fc .fc-kg input[type="text"] { width: 64px; min-height: 36px; padding: 4px 6px; text-align: center; font-family: var(--font-num); font-size: 19px; font-weight: 700; border-radius: 10px; border: 1.5px solid var(--rule); background: var(--panel-2); color: inherit; }
+.fc-kg small { color: var(--ink-soft); font-size: 12.5px; }
+.fc-s { font-family: var(--font-num); font-size: 20px; white-space: nowrap; }
+.toast.above { bottom: calc(136px + max(4px, env(safe-area-inset-bottom, 0px) - 14px)); }
+.fc-total { display: flex; align-items: baseline; justify-content: space-between; margin-top: 12px; font-size: 16px; font-weight: 700; }
+.fc-total b { font-family: var(--font-num); font-size: 30px; color: var(--up); }
+.fc-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.fc-bar { position: sticky; bottom: calc(66px + max(4px, env(safe-area-inset-bottom, 0px) - 14px)); z-index: 5; display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 11px 16px; border: 1px solid var(--rule); border-radius: 16px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.fc-bar { transition: opacity .18s, transform .18s, visibility 0s; }
+.fc-bar.inview { opacity: 0; transform: translateY(10px); visibility: hidden; pointer-events: none; transition: opacity .18s, transform .18s, visibility 0s .18s; }
+.fc, .fp, .fc-bar { overflow-anchor: none; }   /* app.js keeps the tapped row still itself, in every browser */
+.fc-bar[hidden] { display: none; } .fc-bar b { font-family: var(--font-num); font-size: 22px; } .fc-bar small { margin-inline-start: auto; font-size: 12.5px; font-weight: 600; opacity: .75; }
 .wm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .wm > .card { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px; text-align: center; color: inherit; }
 .wm .ct2 { display: flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 700; margin-bottom: 4px; }

@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.13.2';
+const VERSION = '1.14';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,7 +48,11 @@ const STR = {
     fpFail: 'ما قدرنا نجيب النشرة. تأكد من الإنترنت وجرب بعدين.', fpOld: 'هذي آخر نشرة وصلتنا، مب نشرة اليوم.', fpOpen: 'افتح النشرة في موقع الوزارة',
     fpSort: ['ترتيب النشرة', 'الأرخص', 'الأغلى'], fpWas: 'كان {p}',
     mwOn: 'تحذير بحري', mwNone: 'ما في تحذير بحري اليوم', mwUnknown: 'ما قدرنا نتأكد من التحذير البحري', mwChecking: 'نتأكد من التحذير البحري…',
-    mwUntil: 'إلى {t}', mwStarts: 'يبدأ {t}', mwWaves: 'الموج {a}–{b} قدم', fpBad: 'السعر غلط في النشرة', mwFrom: 'من {a} إلى {b}', mwTitle: 'التحذيرات', mwSrc: 'المصدر: الأرصاد الجوية القطرية (تنبيهات الهيئة العامة للطيران المدني الرسمية).',
+    mwUntil: 'إلى {t}', mwStarts: 'يبدأ {t}', mwWaves: 'الموج {a}–{b} قدم', fpBad: 'السعر غلط في النشرة',
+    fcTitle: 'حاسبة السمك', fcHint: 'اضغط + جنب أي سمكة تحت عشان تضيفها، وبعدين حط كم كيلو.', fcTotal: 'المجموع', fcNote: 'حسب أعلى سعر مسموح في النشرة.',
+    fcClear: 'امسح الكل', fcAdd: 'أضف {n} للحاسبة', fcAdded: '{n} · {k} كيلو', fcKg: 'كيلو', fcNoPrice: 'ما له سعر في النشرة', fcLess: 'نص كيلو أقل',
+    fcMore: 'نص كيلو زيادة', fcDel: 'شيل {n}', fcQr: '{p} ر.ق', fcKgOf: 'كم كيلو {n}', fcSee: 'شوف الحاسبة',
+    mwFrom: 'من {a} إلى {b}', mwTitle: 'التحذيرات', mwSrc: 'المصدر: الأرصاد الجوية القطرية (تنبيهات الهيئة العامة للطيران المدني الرسمية).',
     mwOther: 'تنبيهات ثانية', mwOpen: 'افتح موقع الأرصاد', mwNoneLong: 'ما في تحذير بحري ساري من الأرصاد حسب آخر تحديث.',
     kAll: 'الكل', kFish: 'صيد', kBoat: 'بحرية', kSteps: 'الخطوات', kTip: 'نصيحة', kVideo: 'شوف فيديو',
     fish: 'نشاط السمك', faLv: ['ضعيف', 'متوسط', 'عالي'], faMaj: 'رئيسية', faMin: 'فرعية', faNow: 'الحين فترة {k} إلى {t}',
@@ -120,7 +124,11 @@ const STR = {
     fpFail: "Couldn't get the bulletin. Check the internet and try later.", fpOld: "This is the last bulletin we got, not today's.", fpOpen: 'Open the bulletin on the ministry site',
     fpSort: ['Bulletin order', 'Cheapest', 'Dearest'], fpWas: 'was {p}',
     mwOn: 'Marine warning', mwNone: 'No marine warning today', mwUnknown: "Couldn't check for a marine warning", mwChecking: 'Checking for a marine warning…',
-    mwUntil: 'until {t}', mwStarts: 'starts {t}', mwWaves: 'seas {a}–{b} ft', fpBad: 'Wrong price in the bulletin', mwFrom: 'from {a} to {b}', mwTitle: 'Warnings', mwSrc: "Source: Qatar Meteorology Department (the Civil Aviation Authority's official alerts).",
+    mwUntil: 'until {t}', mwStarts: 'starts {t}', mwWaves: 'seas {a}–{b} ft', fpBad: 'Wrong price in the bulletin',
+    fcTitle: 'Fish calculator', fcHint: 'Tap + next to any fish below to add it, then set the kilos.', fcTotal: 'Total', fcNote: 'At the highest price the bulletin allows.',
+    fcClear: 'Clear all', fcAdd: 'Add {n} to the calculator', fcAdded: '{n} · {k} kg', fcKg: 'kg', fcNoPrice: 'No price in the bulletin', fcLess: 'Half a kilo less',
+    fcMore: 'Half a kilo more', fcDel: 'Remove {n}', fcQr: 'QR {p}', fcKgOf: 'Kilos of {n}', fcSee: 'See the calculator',
+    mwFrom: 'from {a} to {b}', mwTitle: 'Warnings', mwSrc: "Source: Qatar Meteorology Department (the Civil Aviation Authority's official alerts).",
     mwOther: 'Other alerts', mwOpen: 'Open the Meteorology site', mwNoneLong: 'No marine warning from the Meteorology Department is in force as of the last update.',
     kAll: 'All', kFish: 'Fishing', kBoat: 'Boat', kSteps: 'Steps', kTip: 'Tip', kVideo: 'Watch a video',
     fish: 'Fish activity', faLv: ['Low', 'Average', 'High'], faMaj: 'major', faMin: 'minor', faNow: 'Now: {k} period until {t}',
@@ -166,7 +174,7 @@ const HMONTHS = {
 };
 
 /* ================= settings ================= */
-const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0, prayGps: false,
+const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0, prayGps: false, cart: [],
   troll: { tab: 'spoon', depthUnit: 'm', rods: null } };
 function loadS() {
   let s = null;
@@ -182,6 +190,7 @@ function loadS() {
   o.tday = 0;
   if (!['pos', 'conv', 'marks', 'troll', 'knots', 'prices'].includes(o.tool)) o.tool = 'pos';
   if (!o.troll || typeof o.troll !== 'object') o.troll = Object.assign({}, DEF.troll);
+  o.cart = Array.isArray(o.cart) ? o.cart.filter(x => x && typeof x.en === 'string' && Number.isFinite(x.kg) && x.kg > 0).slice(0, 60) : [];
   return o;
 }
 const S = loadS();
@@ -243,6 +252,9 @@ const I = {
   caret: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9h13L12 16.5z" fill="currentColor"/></svg>',
   check: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   cal: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="12" cy="15" r="1.5" fill="currentColor" stroke="none"/></svg>',
+  plusSm: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  xSm: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  calcSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>',
   warnSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
   checkSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.5 2.8 2.7L16.5 9.5"/></svg>',
   fish: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12c2.4-3.5 6-5 9.4-4.4 2.6.5 4.5 2.2 5.6 4.4-1.1 2.2-3 3.9-5.6 4.4C12 17 8.4 15.5 6 12z"/><path d="M6 12 2.5 8.5v7L6 12z"/><circle cx="16.4" cy="11" r=".6" fill="currentColor"/></svg>',
@@ -1292,7 +1304,8 @@ function openMarine() {
 let fpQuery = '', fpSort = 0;
 function pricesHtml() {
   afterHooks.push(() => getData('fish_prices.json', 60).then(c => { if (S.tab === 'tools' && S.tool === 'prices' && $('fp')) { fpData = c; fillPrices(); } }));
-  return `<section class="card fp">
+  return `<section class="card fc" id="fc" aria-labelledby="fc-h"></section>
+  <section class="card fp">
     <h2 class="ct">${I.fish}<span>${esc(t('fpTitle'))}</span></h2>
     <div id="fp-when" class="small muted"></div>
     <input type="search" id="fp-q" class="fp-q" placeholder="${esc(t('fpSearch'))}" value="${esc(fpQuery)}" autocomplete="off" enterkeyhint="search" aria-label="${esc(t('fpSearch'))}">
@@ -1300,7 +1313,8 @@ function pricesHtml() {
     <ul class="fp-list" id="fp" aria-live="polite"><li class="muted">${esc(t('fpLoading'))}</li></ul>
     <p class="small muted" style="margin:10px 0 0">${esc(t('fpSrc'))}</p>
     <a class="small" href="https://www.moci.gov.qa/bulletin-details/17" target="_blank" rel="noopener">${esc(t('fpOpen'))}</a>
-  </section>`;
+  </section>
+  <button type="button" class="fc-bar" id="fc-bar" data-fc="top" hidden></button>`;
 }
 let fpData;
 const qr = v => (Math.round(v * 100) / 100).toString();
@@ -1308,6 +1322,7 @@ function fillPrices() {
   const ul = $('fp'), when = $('fp-when');
   if (!ul) return;
   const c = fpData;
+  fillCalc();
   if (!c || !c.d.items || !c.d.items.length) { ul.innerHTML = `<li class="muted">${esc(t(c === undefined ? 'fpLoading' : 'fpFail'))}</li>`; return; }
   const d = c.d, L = S.lang, today = qParts(Date.now());
   const isToday = d.date ? d.date === `${today.y}-${String(today.m).padStart(2, '0')}-${String(today.d).padStart(2, '0')}` : qMidnight(Date.parse(d.since || d.fetched)) === qMidnight(Date.now());
@@ -1321,10 +1336,66 @@ function fillPrices() {
   ul.innerHTML = items.length ? items.map(i => {
     const was = prev && !i.odd ? prev[i.en] : null, diff = was != null && i.kg != null ? Math.round((i.kg - was) * 100) / 100 : 0;
     const country = L === 'ar' ? i.c_ar : i.c_en, local = /qatar|قطر/i.test(country || '');
-    return `<li><span class="fp-n">${esc((L === 'ar' ? i.ar : i.en) || i.en || i.ar)}${local || !country ? '' : `<small>${esc(country)}</small>`}</span>`
+    const nm = (L === 'ar' ? i.ar : i.en) || i.en || i.ar;
+    return `<li>${!i.odd && i.kg ? `<button type="button" class="fp-add" data-fcadd="${esc(i.en)}" aria-label="${esc(t('fcAdd', { n: nm }))}">${I.plusSm}</button>` : '<span class="fp-add-x"></span>'}<span class="fp-n">${esc(nm)}${local || !country ? '' : `<small>${esc(country)}</small>`}</span>`
       + `<span class="fp-p">${i.odd ? `<span class="fp-bad">${esc(t('fpBad'))}</span>` : i.kg ? `<b class="ltr">${esc(qr(i.kg))}</b><small>${esc(L === 'ar' ? 'ر.ق/كيلو' : 'QR/kg')}</small>` : ''}${i.pk ? `<small>${esc(t('fpPack', { p: qr(i.pk) }))}</small>` : ''}`
       + `${diff ? `<em class="${diff > 0 ? 'up' : 'dn'}" title="${esc(t('fpWas', { p: qr(was) }))}">${diff > 0 ? '▲' : '▼'} ${esc(qr(Math.abs(diff)))}</em>` : ''}</span></li>`;
   }).join('') : `<li class="muted">${esc(t('fpNone'))}</li>`;
+}
+// the fish calculator (H asked, v1.14): fish from the bulletin × kilos = what it all costs, at the bulletin's maximum prices
+const fcItem = en => fpData && fpData.d && fpData.d.items ? fpData.d.items.find(i => i.en === en) : null;
+const fcPrice = en => { const i = fcItem(en); return i && !i.odd && i.kg ? i.kg : null; };
+const fcName = en => { const i = fcItem(en); return i ? (S.lang === 'ar' ? i.ar : i.en) || en : en; };
+const kgTxt = v => (Math.round(v * 100) / 100).toString();
+function fcSum() { return S.cart.reduce((s, x) => s + (fcPrice(x.en) || 0) * x.kg, 0); }
+function fillCalc(focusSel) {
+  const box = $('fc'), bar = $('fc-bar');
+  if (!box) return;
+  const lines = S.cart.map((x, k) => {
+    const p = fcPrice(x.en), nm = fcName(x.en);
+    return `<div class="fc-line">
+      <div class="fc-top"><span class="fc-n">${esc(nm)}<small>${p ? esc(t('fpKg', { p: qr(p) })) : esc(t('fcNoPrice'))}</small></span>
+        <button type="button" class="fc-x" data-fc="del" data-k="${k}" aria-label="${esc(t('fcDel', { n: nm }))}">${I.xSm}</button></div>
+      <div class="fc-row"><span class="fc-kg">
+        <button type="button" data-fc="dec" data-k="${k}" aria-label="${esc(t('fcLess'))}">−</button>
+        <input type="text" inputmode="decimal" data-fckg="${k}" value="${esc(kgTxt(x.kg))}" aria-label="${esc(t('fcKgOf', { n: nm }))}">
+        <button type="button" data-fc="inc" data-k="${k}" aria-label="${esc(t('fcMore'))}">+</button><small>${esc(t('fcKg'))}</small></span>
+        <b class="fc-s ltr" data-fcs="${k}">${p ? esc(t('fcQr', { p: qr(p * x.kg) })) : '–'}</b></div>
+    </div>`;
+  }).join('');
+  box.innerHTML = `<h2 class="ct" id="fc-h" tabindex="-1">${I.calcSm}<span>${esc(t('fcTitle'))}</span></h2>
+    ${S.cart.length ? lines : `<p class="small muted" style="margin:6px 0 0">${esc(t('fcHint'))}</p>`}
+    ${S.cart.length ? `<div class="fc-total"><span>${esc(t('fcTotal'))}</span><b class="ltr" id="fc-t">${esc(t('fcQr', { p: qr(fcSum()) }))}</b></div>
+    <div class="fc-foot"><span class="small muted">${esc(t('fcNote'))}</span><button type="button" class="btn sm" data-fc="clear">${esc(t('fcClear'))}</button></div>` : ''}`;
+  if (bar) {
+    bar.hidden = !S.cart.length;
+    bar.innerHTML = `${I.calcSm}<span>${esc(t('fcTotal'))}</span><b class="ltr">${esc(t('fcQr', { p: qr(fcSum()) }))}</b><small>${esc(t('fcSee'))}</small>`;
+  }
+  if (focusSel) { const f = box.querySelector(focusSel) || box.querySelector('h2'); if (f) f.focus({ preventScroll: true }); }
+  fcWatch();
+}
+// the total bar steps aside while the calculator's own total is on screen
+let fcIO = null;
+function fcWatch() {
+  if (!('IntersectionObserver' in window)) return;
+  if (!fcIO) fcIO = new IntersectionObserver(es => {
+    const bar = $('fc-bar');
+    if (bar) bar.classList.toggle('inview', es[es.length - 1].isIntersecting);
+  }, { rootMargin: '0px 0px -140px 0px' });
+  fcIO.disconnect();
+  const tt = $('fc-t');
+  if (tt) fcIO.observe(tt); else { const bar = $('fc-bar'); if (bar) bar.classList.remove('inview'); }
+}
+// typing in a kilo box changes only the figures, so the box keeps focus
+function fcTyped(k, v) {
+  const x = S.cart[k], kg = parseNum(v);
+  if (!x || kg == null || kg <= 0) return;
+  x.kg = Math.min(kg, 999);
+  saveS();
+  const p = fcPrice(x.en), s = document.querySelector(`[data-fcs="${k}"]`), tt = $('fc-t'), bar = $('fc-bar');
+  if (s) s.textContent = p ? t('fcQr', { p: qr(p * x.kg) }) : '–';
+  if (tt) tt.textContent = t('fcQr', { p: qr(fcSum()) });
+  if (bar) { const b = bar.querySelector('b'); if (b) b.textContent = t('fcQr', { p: qr(fcSum()) }); }
 }
 /* ================= knots: list by kind, then one knot's steps ================= */
 let knotSel = null, knotCat = 'all';
@@ -1768,6 +1839,8 @@ let toastTimer = 0;
 function toast(msg) {
   const el = $('toast');
   el.textContent = msg; el.hidden = false;
+  const bar = $('fc-bar');
+  el.classList.toggle('above', !!(bar && !bar.hidden && !bar.classList.contains('inview')));   // clear of the calculator's total bar
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
 }
@@ -1826,6 +1899,30 @@ $('view').addEventListener('click', e => {
   if (b.dataset.tool) { S.tool = b.dataset.tool; saveS(); render(); return; }
   if (b.dataset.knot) { knotSel = b.dataset.knot; render(); window.scrollTo(0, 0); return; }
   if (b.dataset.kcat) { knotCat = b.dataset.kcat; render(); return; }
+  if (b.dataset.fcadd) {
+    const en = b.dataset.fcadd, x = S.cart.find(y => y.en === en);
+    if (x) x.kg += 1; else S.cart.push({ en, kg: 1 });
+    saveS();
+    // when the calculator sits above the screen, keep the tapped row where it was while the calculator grows
+    const box = $('fc'), keep = box && box.getBoundingClientRect().top < 0, y0 = b.getBoundingClientRect().top;
+    fillCalc();
+    if (keep) { const dy = b.getBoundingClientRect().top - y0; if (Math.abs(dy) > 1) window.scrollBy(0, dy); }
+    toast(t('fcAdded', { n: fcName(en), k: kgTxt((x || S.cart[S.cart.length - 1]).kg) }));
+    return;
+  }
+  if (b.dataset.fc) {
+    const k = +b.dataset.k, x = S.cart[k], act = b.dataset.fc;
+    if (act === 'top') { $('fc').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (act === 'clear') { S.cart = []; saveS(); fillCalc('h2'); return; }
+    if (!x) return;
+    if (act === 'inc') x.kg = Math.min(999, Math.round((x.kg + 0.5) * 2) / 2);
+    else if (act === 'dec') x.kg = Math.max(0.5, Math.round((x.kg - 0.5) * 2) / 2);
+    else if (act === 'del') S.cart.splice(k, 1);
+    saveS();
+    if (act === 'del') fillCalc(S.cart.length ? `[data-fc="del"][data-k="${Math.min(k, S.cart.length - 1)}"]` : 'h2');
+    else fillCalc(`[data-fc="${act}"][data-k="${k}"]`);
+    return;
+  }
   if (b.dataset.fpsort) { fpSort = +b.dataset.fpsort; document.querySelectorAll('[data-fpsort]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.fpsort === fpSort))); fillPrices(); return; }
   if (b.dataset.ttab) { S.troll.tab = b.dataset.ttab; saveS(); render(); trollRefresh(); return; }
   if (b.dataset.du) { if (b.dataset.du !== S.troll.depthUnit) { trState(); convertDepths(S.troll.depthUnit, b.dataset.du); S.troll.depthUnit = b.dataset.du; } saveS(); render(); trollRefresh(); return; }
@@ -1873,9 +1970,13 @@ $('view').addEventListener('click', e => {
     const last = rods[rods.length - 1]; rods.push(Object.assign({}, last)); saveS(); render(); trollRefresh();
   } else if (act === 'rod-del') { S.troll.rods[S.troll.tab].splice(+b.dataset.rod, 1); saveS(); render(); trollRefresh(); }
 });
+$('view').addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.fckg != null) fillCalc();   // a cleared or zero kilo box goes back to its last good figure
+});
 $('view').addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'fp-q') { fpQuery = el.value; fillPrices(); return; }
+  if (el.dataset && el.dataset.fckg != null) { fcTyped(+el.dataset.fckg, el.value); return; }
   if (el.id === 'conv-in') { convText = el.value; $('conv-out').innerHTML = convOut(convText.trim() ? parseCoords(convText) : null); return; }
   if (el.dataset && el.dataset.in) {
     const tr = S.troll, rod = tr.rods[tr.tab][+el.dataset.rod];
