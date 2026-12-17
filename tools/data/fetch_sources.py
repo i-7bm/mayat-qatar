@@ -139,6 +139,11 @@ def fish_prices(old, raw_dir=None):
               "c_ar": a.get("country") or e.get("country"), "c_en": e.get("country") or a.get("country"),
               "kg": (a or e).get("kg"), "pk": (a or e).get("pack"), "u_ar": a.get("unit") or e.get("unit"), "u_en": e.get("unit") or a.get("unit")}
         items.append(it)
+    kgs = sorted(i["kg"] for i in items if i["kg"])
+    med = kgs[len(kgs) // 2] if kgs else 0
+    for i in items:
+        if i["kg"] and med and i["kg"] > max(150, 6 * med):
+            i["odd"] = True   # shown as printed, with a question mark
     date = bulletin_date(pages["ar"] or "") or bulletin_date(pages["en"] or "")
     now = datetime.now(timezone.utc)
     out = {"v": 1, "fetched": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "date": date, "src": MOCI["ar"], "items": items, "prev": None}
@@ -233,8 +238,36 @@ def warnings(old, raw_dir=None):
         out.append({"id": a["id"], "sent": a["sent"], "onset": iso_utc(inf.get("on") or inf.get("eff") or "") or a["sent"], "expires": exp,
                     "sev": inf.get("sev", ""), "marine": bool(MARINE.search(text)),
                     **{lang: {k: i.get(k, "") for k in ("ev", "hl", "d", "ins", "area")} for lang, i in a["info"].items() if lang in ("ar", "en")}})
+    def ms(x):
+        try:
+            return datetime.fromisoformat((x or "").replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return None
+    for a in [x for x in out if "ar" in x and "en" not in x]:
+        for b in [x for x in out if "en" in x and "ar" not in x]:
+            ds, de = (ms(a["sent"]), ms(b["sent"])), (ms(a["expires"]), ms(b["expires"]))
+            close = lambda p: p[0] is not None and p[1] is not None and abs(p[0] - p[1]) <= 45 * 60
+            if close(ds) and (close(de) or (a["expires"] is None and b["expires"] is None)) and a["marine"] == b["marine"]:
+                a["en"] = b["en"]
+                out.remove(b)
+                break
+    for a in out:
+        a["waves"] = waves_ft(a)
     out.sort(key=lambda x: x["sent"] or "", reverse=True)
     return {"v": 1, "fetched": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "src": "https://www.qweather.gov.qa/", "feed": CAP_RSS["ar"], "alerts": out}
+
+
+def waves_ft(a):
+    """Wave heights in feet from the warning text, as [low, high], or None."""
+    for lang, pat in (("en", r"(\d+(?:\.\d+)?)\s*(?:to|-|–)\s*(\d+(?:\.\d+)?)\s*(?:feet|ft)"),
+                      ("ar", r"(\d+(?:\.\d+)?)\s*(?:إلى|الى|-|–)\s*(\d+(?:\.\d+)?)\s*(?:قدم|أقدام)")):
+        d = (a.get(lang) or {}).get("d", "")
+        m = re.search(pat, d.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
+        if m:
+            lo, hi = float(m.group(1)), float(m.group(2))
+            if 0 < lo <= hi <= 30:
+                return [lo if lo % 1 else int(lo), hi if hi % 1 else int(hi)]
+    return None
 
 
 def load(path):

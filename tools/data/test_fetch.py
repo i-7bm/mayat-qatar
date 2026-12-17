@@ -25,4 +25,18 @@ assert ids == ["QA-2026-12-17-1"], ids          # the fog alert is long over
 m = w["alerts"][0]
 assert m["marine"] and m["ar"]["ev"] == "تحذير بحري" and m["expires"] == "2026-12-20T15:00:00Z" and m["onset"] == "2026-12-17T09:00:00Z", m
 assert not fs.MARINE.search("طريق البحرين") and fs.MARINE.search("أمواج عالية في البحر")
+# the two feeds as the real ones come: one alert per language, minutes apart, Arabic text with a typo
+two = {"rss": """<rss version="2.0"><channel><item><link>fixture://cap_two_en.xml</link></item><item><link>fixture://cap_two_ar.xml</link></item></channel></rss>"""}
+alert = lambda ident, sent, lang, ev, d: f"""<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"><identifier>{ident}</identifier><sent>{sent}</sent><status>Actual</status><msgType>Alert</msgType>
+<info><language>{lang}</language><event>{ev}</event><severity>Moderate</severity><onset>{sent}</onset><expires>2026-12-20T15:20:00+03:00</expires><headline>{ev}</headline><description>{d}</description></info></alert>"""
+docs = {"rss": two["rss"], "fixture://cap_two_en.xml": alert("E1", "2026-12-17T14:23:32+03:00", "en-US", "strong wind", "A marine warning is also in effect, as wave heights are expected to range between 7 to 13 feet."),
+        "fixture://cap_two_ar.xml": alert("A1", "2026-12-17T14:21:21+03:00", "ar", "رياح قوية", "مع تحذير داخل البحر حيث يتراوح ارتفاع الموج ما بين 7- 113قدم احيانا")}
+fs.get = lambda url, raw_dir=None, name=None, tries=3: docs["rss"] if url in fs.CAP_RSS.values() else docs[url]
+w2 = fs.warnings(None)
+assert len(w2["alerts"]) == 1 and set(w2["alerts"][0]) >= {"ar", "en"} and w2["alerts"][0]["waves"] == [7, 13], w2
+# a figure far out of line (as on 17 Dec 2026: COFFER Big 2200.00 QR) is flagged, not changed
+page = {u: open(os.path.join(FIX, f), encoding="utf-8").read().replace("29.00", "2900.00") for u, f in (("ar", "moci_ar.html"), ("en", "moci_en.html"))}
+fs.get = lambda url, raw_dir=None, name=None, tries=3: page["ar" if url == fs.MOCI["ar"] else "en"]
+f_odd = fs.fish_prices(None)
+assert [i["kg"] for i in f_odd["items"] if i.get("odd")] == [2900.0], f_odd["items"]
 print("ok:", len(fish["items"]), "fish rows;", len(w["alerts"]), "warning;", json.dumps(m["en"])[:80])
