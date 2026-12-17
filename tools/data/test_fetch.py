@@ -34,6 +34,7 @@ docs = {"rss": two["rss"], "fixture://cap_two_en.xml": alert("E1", "2026-12-17T1
 fs.get = lambda url, raw_dir=None, name=None, tries=3: docs["rss"] if url in fs.CAP_RSS.values() else docs[url]
 w2 = fs.warnings(None)
 assert len(w2["alerts"]) == 1 and set(w2["alerts"][0]) >= {"ar", "en"} and w2["alerts"][0]["waves"] == [7, 13], w2
+assert w2["alerts"][0]["ar"]["d"].endswith("ما بين 7 إلى 13 قدم احيانا") and "113" in w2["alerts"][0]["ar"]["d_orig"], w2["alerts"][0]["ar"]
 # a figure far out of line (as on 17 Dec 2026: COFFER Big 2200.00 QR) is flagged, not changed
 page = {u: open(os.path.join(FIX, f), encoding="utf-8").read().replace("29.00", "2900.00") for u, f in (("ar", "moci_ar.html"), ("en", "moci_en.html"))}
 fs.get = lambda url, raw_dir=None, name=None, tries=3: page["ar" if url == fs.MOCI["ar"] else "en"]

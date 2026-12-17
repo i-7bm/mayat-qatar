@@ -253,6 +253,7 @@ def warnings(old, raw_dir=None):
                 break
     for a in out:
         a["waves"] = waves_ft(a)
+        fix_ar_waves(a)
     out.sort(key=lambda x: x["sent"] or "", reverse=True)
     return {"v": 1, "fetched": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "src": "https://www.qweather.gov.qa/", "feed": CAP_RSS["ar"], "alerts": out}
 
@@ -268,6 +269,22 @@ def waves_ft(a):
             if 0 < lo <= hi <= 30:
                 return [lo if lo % 1 else int(lo), hi if hi % 1 else int(hi)]
     return None
+
+
+AR_WAVES = re.compile(r"(\d+(?:\.\d+)?)\s*(?:إلى|الى|-|–)\s*(\d+(?:\.\d+)?)\s*(قدم|أقدام)")
+
+
+def fix_ar_waves(a):
+    """H asked (v1.13.1) to correct the Arabic text's wave heights when they disagree with the English text, as on
+    17 Dec 2026 («7- 113قدم» for 7 to 13 feet). The text as published is kept in d_orig."""
+    ar, w = a.get("ar"), a.get("waves")
+    if not ar or not w or not (a.get("en") or {}).get("d"):
+        return
+    d = ar.get("d", "")
+    m = AR_WAVES.search(d.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
+    if m and [float(m.group(1)), float(m.group(2))] != [float(w[0]), float(w[1])]:
+        ar["d_orig"] = d
+        ar["d"] = d[:m.start()] + f"{w[0]} إلى {w[1]} قدم" + d[m.end():]
 
 
 def load(path):

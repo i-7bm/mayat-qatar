@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.13';
+const VERSION = '1.13.1';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1277,7 +1277,7 @@ async function todayMarine() {
 function openMarine() {
   const c = cachedData('marine.json') || null;
   const one = a => { const i = alInfo(a), a0 = Date.parse(a.onset || a.sent), b0 = a.expires ? Date.parse(a.expires) : null;
-    return `<div class="mw-al${a.marine ? ' on' : ''}"><b>${esc(i.ev || i.hl || t('mwOn'))}</b>${i.hl && i.ev ? `<p>${esc(i.hl)}</p>` : ''}${i.d ? `<p class="small">${esc(i.d)}</p>` : ''}${i.ins ? `<p class="small muted">${esc(i.ins)}</p>` : ''}<p class="small muted">${esc(b0 ? t('mwFrom', { a: dayTime(a0), b: dayTime(b0) }) : dayTime(a0))}</p></div>`; };
+    return `<div class="mw-al${a.marine ? ' on' : ''}"><b>${esc(i.ev || i.hl || t('mwOn'))}</b>${a.waves ? `<p class="mw-wv">${I.waveSm}<span>${esc(t('mwWaves', { a: a.waves[0], b: a.waves[1] }))}</span></p>` : ''}${i.hl && i.ev ? `<p>${esc(i.hl)}</p>` : ''}${i.d ? `<p class="small">${esc(i.d)}</p>` : ''}${i.ins ? `<p class="small muted">${esc(i.ins)}</p>` : ''}<p class="small muted">${esc(b0 ? t('mwFrom', { a: dayTime(a0), b: dayTime(b0) }) : dayTime(a0))}</p></div>`; };
   const on = c ? marineNow(c.d) : [], other = c ? otherNow(c.d) : [];
   $('sheet-box').innerHTML = `
     <h2 id="sheet-title">${esc(t('mwTitle'))}</h2>
