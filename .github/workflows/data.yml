@@ -24,7 +24,7 @@ jobs:
       - name: Last data
         run: git clone --depth 1 --branch data "https://github.com/${{ github.repository }}.git" out || mkdir -p out
       - name: Fetch
-        run: python3 tools/data/fetch_sources.py out --probe
+        run: python3 tools/data/fetch_sources.py out
       - name: Publish to the data branch
         run: |
           cd out

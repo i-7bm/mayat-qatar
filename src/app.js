@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.12.2';
+const VERSION = '1.13';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,7 +42,14 @@ const STR = {
     makkahKm: 'مكة المكرمة على بعد {km} كم', cardinals: ['ش', 'ق', 'ج', 'غ'],
     method: 'حسب دار التقويم القطري: الفجر على 18 درجة، العصر بظل المثل، العشاء بعد المغرب بساعة ونص. من الوكرة للخور نفس توقيت الدوحة، وغيرها (دخان، أبو سمرة، الشمال، البحر) محسوب لموقعك.',
     forLoc: 'حسب {p}', useMyLoc: 'حسب موقعي', locDoha: 'موقعك · توقيت الدوحة والساحل الشرقي', locNear: 'موقعك · قرب {p}',
-    pos: 'موقعي', conv: 'المحوّل', marks: 'مواقعي', troll: 'الترولنق', knots: 'الربطات',
+    pos: 'موقعي', conv: 'المحوّل', marks: 'مواقعي', troll: 'الترولنق', knots: 'الربطات', prices: 'الأسعار',
+    fpTitle: 'أسعار السمك', fpSrc: 'نشرة وزارة التجارة والصناعة اليومية: أعلى سعر مسموح للبيع.', fpDate: 'نشرة {d}', updAt: 'آخر تحديث {t}',
+    fpSearch: 'دوّر على سمكة', fpKg: '{p} ر.ق/كيلو', fpPack: '{p} ر.ق/عبوة', fpNone: 'ما لقينا شي بهالاسم', fpLoading: 'نجيب النشرة…',
+    fpFail: 'ما قدرنا نجيب النشرة. تأكد من الإنترنت وجرب بعدين.', fpOld: 'هذي آخر نشرة وصلتنا، مب نشرة اليوم.', fpOpen: 'افتح النشرة في موقع الوزارة',
+    fpSort: ['ترتيب النشرة', 'الأرخص', 'الأغلى'], fpWas: 'كان {p}',
+    mwOn: 'تحذير بحري', mwNone: 'ما في تحذير بحري اليوم', mwUnknown: 'ما قدرنا نتأكد من التحذير البحري', mwChecking: 'نتأكد من التحذير البحري…',
+    mwUntil: 'إلى {t}', mwStarts: 'يبدأ {t}', mwWaves: 'الموج {a}–{b} قدم', fpOdd: 'كذا مكتوب في النشرة', mwFrom: 'من {a} إلى {b}', mwTitle: 'التحذيرات', mwSrc: 'المصدر: الأرصاد الجوية القطرية (تنبيهات الهيئة العامة للطيران المدني الرسمية).',
+    mwOther: 'تنبيهات ثانية', mwOpen: 'افتح موقع الأرصاد', mwNoneLong: 'ما في تحذير بحري ساري من الأرصاد حسب آخر تحديث.',
     kAll: 'الكل', kFish: 'صيد', kBoat: 'بحرية', kSteps: 'الخطوات', kTip: 'نصيحة', kVideo: 'شوف فيديو',
     fish: 'نشاط السمك', faLv: ['ضعيف', 'متوسط', 'عالي'], faMaj: 'رئيسية', faMin: 'فرعية', faNow: 'الحين فترة {k} إلى {t}',
     faNext: 'الجاية: فترة {k} من {a} إلى {b}', faNone: 'خلصت فترات اليوم', faMore: 'التفاصيل', faTimes: 'أوقات الصيد',
@@ -107,7 +114,14 @@ const STR = {
     makkahKm: 'Makkah is {km} km away', cardinals: ['N', 'E', 'S', 'W'],
     method: 'Qatar Calendar House times: Fajr 18°, Asr at one shadow length, Isha 90 min after Maghrib. Al Wakrah to Al Khor use Doha times; elsewhere (Dukhan, Abu Samra, Al Shamal, at sea) times are computed for your position.',
     forLoc: 'For {p}', useMyLoc: 'Use my position', locDoha: 'your position (Doha and east coast times)', locNear: 'your position, near {p}',
-    pos: 'Position', conv: 'Convert', marks: 'Marks', troll: 'Trolling', knots: 'Knots',
+    pos: 'Position', conv: 'Convert', marks: 'Marks', troll: 'Trolling', knots: 'Knots', prices: 'Prices',
+    fpTitle: 'Fish prices', fpSrc: "The Ministry of Commerce and Industry's daily bulletin: the highest price allowed.", fpDate: 'Bulletin of {d}', updAt: 'Updated {t}',
+    fpSearch: 'Search a fish', fpKg: 'QR {p}/kg', fpPack: 'QR {p}/pack', fpNone: 'No fish by that name', fpLoading: 'Getting the bulletin…',
+    fpFail: "Couldn't get the bulletin. Check the internet and try later.", fpOld: "This is the last bulletin we got, not today's.", fpOpen: 'Open the bulletin on the ministry site',
+    fpSort: ['Bulletin order', 'Cheapest', 'Dearest'], fpWas: 'was {p}',
+    mwOn: 'Marine warning', mwNone: 'No marine warning today', mwUnknown: "Couldn't check for a marine warning", mwChecking: 'Checking for a marine warning…',
+    mwUntil: 'until {t}', mwStarts: 'starts {t}', mwWaves: 'seas {a}–{b} ft', fpOdd: 'as printed in the bulletin', mwFrom: 'from {a} to {b}', mwTitle: 'Warnings', mwSrc: "Source: Qatar Meteorology Department (the Civil Aviation Authority's official alerts).",
+    mwOther: 'Other alerts', mwOpen: 'Open the Meteorology site', mwNoneLong: 'No marine warning from the Meteorology Department is in force as of the last update.',
     kAll: 'All', kFish: 'Fishing', kBoat: 'Boat', kSteps: 'Steps', kTip: 'Tip', kVideo: 'Watch a video',
     fish: 'Fish activity', faLv: ['Low', 'Average', 'High'], faMaj: 'major', faMin: 'minor', faNow: 'Now: {k} period until {t}',
     faNext: 'Next: {k} period {a} – {b}', faNone: "Today's periods are over", faMore: 'Details', faTimes: 'Fishing times',
@@ -166,7 +180,7 @@ function loadS() {
   o.hadj = [-1, 0, 1].includes(o.hadj) ? o.hadj : 0;
   delete o.zoom;
   o.tday = 0;
-  if (!['pos', 'conv', 'marks', 'troll', 'knots'].includes(o.tool)) o.tool = 'pos';
+  if (!['pos', 'conv', 'marks', 'troll', 'knots', 'prices'].includes(o.tool)) o.tool = 'pos';
   if (!o.troll || typeof o.troll !== 'object') o.troll = Object.assign({}, DEF.troll);
   return o;
 }
@@ -229,6 +243,8 @@ const I = {
   caret: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9h13L12 16.5z" fill="currentColor"/></svg>',
   check: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   cal: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="12" cy="15" r="1.5" fill="currentColor" stroke="none"/></svg>',
+  warnSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  checkSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.5 2.8 2.7L16.5 9.5"/></svg>',
   fish: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12c2.4-3.5 6-5 9.4-4.4 2.6.5 4.5 2.2 5.6 4.4-1.1 2.2-3 3.9-5.6 4.4C12 17 8.4 15.5 6 12z"/><path d="M6 12 2.5 8.5v7L6 12z"/><circle cx="16.4" cy="11" r=".6" fill="currentColor"/></svg>',
   moonSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>',
   waveSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9.5c2.4 0 2.4-2.5 4.8-2.5s2.4 2.5 4.7 2.5 2.4-2.5 4.8-2.5 2.4 2.5 4.7 2.5"/><path d="M2.5 16c2.4 0 2.4-2.5 4.8-2.5S9.7 16 12 16s2.4-2.5 4.8-2.5S19.2 16 21.5 16"/></svg>',
@@ -746,8 +762,9 @@ function vToday() {
   if (!tidesReady(st)) {
     const hij = hijriOfMs(now), hf = hamlFasad(hij.d);
     todayNext = null;
-    afterHooks.push(() => loadWx(st, false, 'today'));
+    afterHooks.push(() => loadWx(st, false, 'today'), todayMarine);
     return `<div class="datebar"><span>${I.cal}${esc(dateLbl(now, true))}</span><i aria-hidden="true"></i><button type="button" data-act="moon-cal">${I.moonSm}<span>${esc(hij.d + ' ' + HMONTHS[S.lang][hij.m - 1])}</span></button></div>
+    ${marineStrip(cachedData('marine.json'))}
     ${dynCard(st)}
     <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <section class="tile ${hf.kind}"><div class="tl">${I.waveSm}<span>${esc(t('water'))}</span></div><b class="tv">${esc(t(hf.kind))}</b>${tileIcon(hf.kind)}<div class="tc">${esc(t('dayOf', { d: hf.day, n: hf.len }))}</div></section>
@@ -763,11 +780,12 @@ function vToday() {
   const frac = w.prev && w.next ? (now - w.prev.t) / (w.next.t - w.prev.t) : 0;
   const hi = ev.filter(e => e.type === 'H').sort((a, b) => b.h - a.h)[0], lo = ev.filter(e => e.type === 'L').sort((a, b) => a.h - b.h)[0];
   const hl = (k, e) => `<div class="hl ${k}"><span class="hb">${k === 'hi' ? I.arrUp : I.arrDown}</span><div><span class="k">${esc(t(k === 'hi' ? 'highest' : 'lowest'))}</span><b>${timeHtml(e.t)}</b><small>${esc(levelTxt(st, e.h))}</small></div></div>`;
-  afterHooks.push(() => loadWx(st, false, 'today'));
+  afterHooks.push(() => loadWx(st, false, 'today'), todayMarine);
   return `
   <div class="datebar">
     <span>${I.cal}${esc(dateLbl(now, true))}</span><i aria-hidden="true"></i><button type="button" data-act="moon-cal">${I.moonSm}<span>${esc(hij.d + ' ' + HMONTHS[S.lang][hij.m - 1])}</span></button>
   </div>
+  ${marineStrip(cachedData('marine.json'))}
   <div class="tiles">
     <section class="tile ${w.rising ? 'up' : 'down'}">
       <div class="tl">${I.moveSm}<span>${esc(t('move'))}</span></div>
@@ -1194,14 +1212,118 @@ function coordBlock(lat, lon, idp) {
 }
 function mapsLink(lat, lon) { return `https://maps.google.com/?q=${lat.toFixed(6)},${lon.toFixed(6)}`; }
 function vTools() {
-  const seg = ['pos', 'conv', 'marks', 'knots', 'troll'].map(k => `<button type="button" data-tool="${k}" aria-pressed="${S.tool === k}">${esc(t(k))}</button>`).join('');
+  const seg = ['pos', 'conv', 'marks', 'knots', 'prices', 'troll'].map(k => `<button type="button" data-tool="${k}" aria-pressed="${S.tool === k}">${esc(t(k))}</button>`).join('');
   let body = '';
   if (S.tool === 'pos') body = posHtml();
   else if (S.tool === 'conv') body = convHtml();
   else if (S.tool === 'marks') body = marksHtml();
   else if (S.tool === 'knots') body = knotsHtml();
+  else if (S.tool === 'prices') body = pricesHtml();
   else body = trollHtml();
   return `<div class="seg" role="group">${seg}</div>${body}`;
+}
+/* ================= data GitHub fetches for us: fish prices and official warnings ================= */
+// tools/data/fetch_sources.py runs on GitHub every two hours (.github/workflows/data.yml) and keeps these files on the
+// `data` branch; raw.githubusercontent.com lets a page read them. Each is kept in localStorage for offline use.
+const DATA_URL = 'https://raw.githubusercontent.com/i-7bm/mayat-qatar/data/';
+const dataMem = {};
+// the copy we already have (memory, then storage), or undefined before the first fetch of this session
+function cachedData(name) {
+  if (dataMem[name]) return dataMem[name];
+  try { const c = JSON.parse(localStorage.getItem('mayat-qatar:data:' + name)); if (c && c.d) return (dataMem[name] = c); } catch { /* none */ }
+  return undefined;
+}
+async function getData(name, maxMin) {
+  const key = 'mayat-qatar:data:' + name;
+  let c = cachedData(name);
+  if (c && Date.now() - c.at < maxMin * 60000) return c;
+  try {
+    const r = await fetch(DATA_URL + name + '?m=' + Math.floor(Date.now() / 600000), { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    c = { at: Date.now(), d: await r.json() };
+    dataMem[name] = c;
+    try { localStorage.setItem(key, JSON.stringify(c)); } catch { /* full storage: keep it in memory */ }
+  } catch { /* offline or not published yet: the last copy, if any */ }
+  return c || null;
+}
+const dayTime = ms => (qMidnight(ms) === qMidnight(Date.now()) ? '' : WEEKDAYS[S.lang][qParts(ms).wd] + ' ') + fmtT(ms);
+const ago = iso => { const ms = Date.parse(iso); return isNaN(ms) ? '' : t('updAt', { t: dayTime(ms) }); };
+// marine warnings in force today: marine alerts that started before tonight's midnight and end after now
+function marineNow(d) {
+  const now = Date.now(), end = qMidnight(now) + DAY;
+  return (d.alerts || []).filter(a => a.marine && (!a.expires || Date.parse(a.expires) > now) && Date.parse(a.onset || a.sent) < end);
+}
+function otherNow(d) {
+  const now = Date.now();
+  return (d.alerts || []).filter(a => !a.marine && (!a.expires || Date.parse(a.expires) > now) && Date.parse(a.onset || a.sent) < now + DAY);
+}
+const alInfo = a => a[S.lang] || a.ar || a.en || {};
+function marineStrip(c) {
+  if (c === undefined) return `<div class="mw unk" id="mw" role="status">${I.warnSm}<span>${esc(t('mwChecking'))}</span></div>`;
+  const stale = !c || Date.now() - Date.parse(c.d.fetched) > 12 * HOUR;
+  if (stale) return `<button type="button" class="mw unk" id="mw" data-act="marine">${I.warnSm}<span>${esc(t('mwUnknown'))}</span>${c ? `<small>${esc(ago(c.d.fetched))}</small>` : ''}</button>`;
+  const on = marineNow(c.d);
+  if (!on.length) return `<button type="button" class="mw off" id="mw" data-act="marine">${I.checkSm}<span>${esc(t('mwNone'))}</span><small>${esc(ago(c.d.fetched))}</small></button>`;
+  const a = on[0], i = alInfo(a), on0 = Date.parse(a.onset || a.sent);
+  const what = a.waves ? t('mwWaves', { a: a.waves[0], b: a.waves[1] }) : i.hl;
+  const when = on0 > Date.now() ? t('mwStarts', { t: dayTime(on0) }) : a.expires ? t('mwUntil', { t: dayTime(Date.parse(a.expires)) }) : '';
+  return `<button type="button" class="mw on" id="mw" data-act="marine">${I.warnSm}<span><b>${esc(t('mwOn'))}</b>${what ? ` · ${esc(what)}` : ''}</span>${when ? `<small>${esc(when)}</small>` : ''}</button>`;
+}
+async function todayMarine() {
+  const c = await getData('marine.json', 20);
+  const el = $('mw');
+  if (el && S.tab === 'today') el.outerHTML = marineStrip(c);
+}
+function openMarine() {
+  const c = cachedData('marine.json') || null;
+  const one = a => { const i = alInfo(a), a0 = Date.parse(a.onset || a.sent), b0 = a.expires ? Date.parse(a.expires) : null;
+    return `<div class="mw-al${a.marine ? ' on' : ''}"><b>${esc(i.ev || i.hl || t('mwOn'))}</b>${i.hl && i.ev ? `<p>${esc(i.hl)}</p>` : ''}${i.d ? `<p class="small">${esc(i.d)}</p>` : ''}${i.ins ? `<p class="small muted">${esc(i.ins)}</p>` : ''}<p class="small muted">${esc(b0 ? t('mwFrom', { a: dayTime(a0), b: dayTime(b0) }) : dayTime(a0))}</p></div>`; };
+  const on = c ? marineNow(c.d) : [], other = c ? otherNow(c.d) : [];
+  $('sheet-box').innerHTML = `
+    <h2 id="sheet-title">${esc(t('mwTitle'))}</h2>
+    ${!c ? `<p>${esc(t('mwUnknown'))}</p>` : on.length ? on.map(one).join('') : `<p class="mw-ok">${I.checkSm}<span>${esc(t('mwNoneLong'))}</span></p>`}
+    ${other.length ? `<h3 class="fa-h3">${esc(t('mwOther'))}</h3>${other.map(one).join('')}` : ''}
+    <p class="small muted" style="margin:12px 0 0">${esc(t('mwSrc'))}${c ? ' ' + esc(ago(c.d.fetched)) : ''}</p>
+    <a class="btn" href="https://www.qweather.gov.qa/" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">${esc(t('mwOpen'))}</a>
+    <button type="button" class="btn" data-act="close" style="width:100%;margin-top:8px">${esc(t('close'))}</button>`;
+  $('sheet').hidden = false;
+  $('sheet-box').querySelector('[data-act="close"]').focus({ preventScroll: true });
+}
+let fpQuery = '', fpSort = 0;
+function pricesHtml() {
+  afterHooks.push(() => getData('fish_prices.json', 60).then(c => { if (S.tab === 'tools' && S.tool === 'prices' && $('fp')) { fpData = c; fillPrices(); } }));
+  return `<section class="card fp">
+    <h2 class="ct">${I.fish}<span>${esc(t('fpTitle'))}</span></h2>
+    <div id="fp-when" class="small muted"></div>
+    <input type="search" id="fp-q" class="fp-q" placeholder="${esc(t('fpSearch'))}" value="${esc(fpQuery)}" autocomplete="off" enterkeyhint="search" aria-label="${esc(t('fpSearch'))}">
+    <div class="opt fp-sort" role="group">${t('fpSort').map((x, i) => `<button type="button" data-fpsort="${i}" aria-pressed="${fpSort === i}">${esc(x)}</button>`).join('')}</div>
+    <ul class="fp-list" id="fp" aria-live="polite"><li class="muted">${esc(t('fpLoading'))}</li></ul>
+    <p class="small muted" style="margin:10px 0 0">${esc(t('fpSrc'))}</p>
+    <a class="small" href="https://www.moci.gov.qa/bulletin-details/17" target="_blank" rel="noopener">${esc(t('fpOpen'))}</a>
+  </section>`;
+}
+let fpData;
+const qr = v => (Math.round(v * 100) / 100).toString();
+function fillPrices() {
+  const ul = $('fp'), when = $('fp-when');
+  if (!ul) return;
+  const c = fpData;
+  if (!c || !c.d.items || !c.d.items.length) { ul.innerHTML = `<li class="muted">${esc(t(c === undefined ? 'fpLoading' : 'fpFail'))}</li>`; return; }
+  const d = c.d, L = S.lang, today = qParts(Date.now());
+  const isToday = d.date ? d.date === `${today.y}-${String(today.m).padStart(2, '0')}-${String(today.d).padStart(2, '0')}` : qMidnight(Date.parse(d.since || d.fetched)) === qMidnight(Date.now());
+  const dLbl = d.date ? dateLbl(Date.parse(d.date + 'T12:00:00+03:00'), true) : '';
+  when.innerHTML = `${d.date ? esc(t('fpDate', { d: dLbl })) + ' · ' : ''}${esc(ago(d.fetched))}${isToday ? '' : `<br><span class="fp-old">${esc(t('fpOld'))}</span>`}`;
+  const q = fpQuery.trim().toLowerCase();
+  let items = d.items.filter(i => !q || (i.ar || '').toLowerCase().includes(q) || (i.en || '').toLowerCase().includes(q));
+  if (fpSort) items = items.slice().sort((a, b) => fpSort === 1 ? (a.kg || 1e9) - (b.kg || 1e9) : (b.kg || 0) - (a.kg || 0));
+  const prev = d.prev && d.prev.kg;
+  ul.innerHTML = items.length ? items.map(i => {
+    const was = prev ? prev[i.en] : null, diff = was != null && i.kg != null ? Math.round((i.kg - was) * 100) / 100 : 0;
+    const country = L === 'ar' ? i.c_ar : i.c_en, local = /qatar|قطر/i.test(country || '');
+    return `<li><span class="fp-n">${esc((L === 'ar' ? i.ar : i.en) || i.en || i.ar)}${local || !country ? '' : `<small>${esc(country)}</small>`}</span>`
+      + `<span class="fp-p">${i.kg ? `<b class="ltr${i.odd ? ' odd' : ''}"${i.odd ? ` title="${esc(t('fpOdd'))}"` : ''}>${esc(qr(i.kg))}${i.odd ? '?' : ''}</b><small>${esc(L === 'ar' ? 'ر.ق/كيلو' : 'QR/kg')}</small>${i.odd ? `<small class="fp-oddn">${esc(t('fpOdd'))}</small>` : ''}` : ''}${i.pk ? `<small>${esc(t('fpPack', { p: qr(i.pk) }))}</small>` : ''}`
+      + `${diff ? `<em class="${diff > 0 ? 'up' : 'dn'}" title="${esc(t('fpWas', { p: qr(was) }))}">${diff > 0 ? '▲' : '▼'} ${esc(qr(Math.abs(diff)))}</em>` : ''}</span></li>`;
+  }).join('') : `<li class="muted">${esc(t('fpNone'))}</li>`;
 }
 /* ================= knots: list by kind, then one knot's steps ================= */
 let knotSel = null, knotCat = 'all';
@@ -1703,6 +1825,7 @@ $('view').addEventListener('click', e => {
   if (b.dataset.tool) { S.tool = b.dataset.tool; saveS(); render(); return; }
   if (b.dataset.knot) { knotSel = b.dataset.knot; render(); window.scrollTo(0, 0); return; }
   if (b.dataset.kcat) { knotCat = b.dataset.kcat; render(); return; }
+  if (b.dataset.fpsort) { fpSort = +b.dataset.fpsort; document.querySelectorAll('[data-fpsort]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.fpsort === fpSort))); fillPrices(); return; }
   if (b.dataset.ttab) { S.troll.tab = b.dataset.ttab; saveS(); render(); trollRefresh(); return; }
   if (b.dataset.du) { if (b.dataset.du !== S.troll.depthUnit) { trState(); convertDepths(S.troll.depthUnit, b.dataset.du); S.troll.depthUnit = b.dataset.du; } saveS(); render(); trollRefresh(); return; }
   if (b.dataset.kind) { if (markDraft) { markDraft.name = ($('mk-name') || {}).value; markDraft.note = ($('mk-note') || {}).value; markDraft.kind = b.dataset.kind; } render(); return; }
@@ -1723,6 +1846,7 @@ $('view').addEventListener('click', e => {
   if (act === 'wx-retry') { loadWx(station(), true, b.dataset.where); const box = b.dataset.where === 'today' ? $('wx-today') : $('wx-body'); if (box) box.insertAdjacentHTML('beforeend', `<p class="small muted">${esc(t('wxLoading'))}</p>`); }
   else if (act === 'moon-cal') { mcalOff = 0; sheetReturn = b; openMoonCal(); }
   else if (act === 'fish') { sheetReturn = b; openFishAct(); }
+  else if (act === 'marine') { sheetReturn = b; openMarine(); }
   else if (act === 'go-wx') { S.tab = 'weather'; saveS(); applyChrome(); render(); window.scrollTo(0, 0); }
   else if (act === 'knot-back') {
     const id = knotSel; knotSel = null; render();
@@ -1750,6 +1874,7 @@ $('view').addEventListener('click', e => {
 });
 $('view').addEventListener('input', e => {
   const el = e.target;
+  if (el.id === 'fp-q') { fpQuery = el.value; fillPrices(); return; }
   if (el.id === 'conv-in') { convText = el.value; $('conv-out').innerHTML = convOut(convText.trim() ? parseCoords(convText) : null); return; }
   if (el.dataset && el.dataset.in) {
     const tr = S.troll, rod = tr.rods[tr.tab][+el.dataset.rod];

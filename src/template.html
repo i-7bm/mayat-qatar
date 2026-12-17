@@ -166,6 +166,25 @@ main { padding-block: 12px 8px; display: flex; flex-direction: column; gap: 12px
 .fa-live:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .fa-cur line { stroke: var(--ink); stroke-width: 2; } .fa-cur circle { fill: var(--accent); stroke: var(--bg); stroke-width: 2.5; }
 .fa-hint { text-align: center; margin: 4px 0 0; } .fa-stc { text-align: center; margin: 6px 0 0; }
+/* official marine warning strip on Today, and its sheet */
+.mw { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 11px 14px; border-radius: 16px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); font-size: 14.5px; font-weight: 600; text-align: start; line-height: 1.35; }
+.mw svg { flex: none; } .mw > span { flex: 1; min-width: 0; } .mw small { flex: none; color: var(--ink-soft); font-size: 12px; font-weight: 500; }
+.mw.off svg { color: var(--up); }
+.mw.on { border-color: var(--down); background: color-mix(in srgb, var(--down) 15%, var(--panel)); } .mw.on svg, .mw.on b { color: var(--down); }
+.mw.unk { color: var(--ink-soft); font-weight: 500; }
+.mw-al { padding: 12px 14px; margin: 10px 0; border-radius: 14px; background: var(--panel-2); } .mw-al.on { box-shadow: inset 0 0 0 1.5px var(--down); }
+.mw-al p { margin: 6px 0 0; } .mw-ok { display: flex; gap: 8px; align-items: center; } .mw-ok svg { color: var(--up); flex: none; }
+/* fish prices tool */
+.fp .ct { margin-bottom: 2px; } .fp-old { color: var(--waqfa); font-weight: 600; }
+.fp-q { width: 100%; margin: 12px 0 8px; }
+.fp-sort { margin-bottom: 6px; }
+.fp-list { list-style: none; margin: 0; padding: 0; }
+.fp-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--rule); }
+.fp-list li:last-child { border-bottom: 0; }
+.fp-n { font-size: 15px; font-weight: 600; } .fp-n small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+.fp-p { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; justify-content: flex-end; text-align: end; }
+.fp-p b { font-family: var(--font-num); font-size: 21px; } .fp-p b.odd { color: var(--waqfa); } .fp-p .fp-oddn { flex-basis: 100%; color: var(--waqfa); } .fp-p small { color: var(--ink-soft); font-size: 12px; }
+.fp-p em { font-style: normal; font-size: 12px; font-weight: 700; font-family: var(--font-num); } .fp-p em.up { color: var(--down); } .fp-p em.dn { color: var(--up); }
 .wm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .wm > .card { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px; text-align: center; color: inherit; }
 .wm .ct2 { display: flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 700; margin-bottom: 4px; }
@@ -338,8 +357,8 @@ main { padding-block: 12px 8px; display: flex; flex-direction: column; gap: 12px
 .compass.aligned ~ .qibla-status { color: var(--accent-text); }
 
 /* Tools */
-.seg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 3px; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); }
-.seg button { min-height: 40px; border: 0; border-radius: 11px; background: none; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; padding: 4px; }
+.seg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; padding: 3px; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); }
+.seg button { min-height: 40px; border: 0; border-radius: 11px; background: none; color: var(--ink-soft); font-weight: 600; font-size: 12.5px; padding: 4px 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .coord { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 10px; border-top: 1px solid var(--rule); }
 .coord:first-of-type { border-top: 0; }
@@ -349,7 +368,7 @@ main { padding-block: 12px 8px; display: flex; flex-direction: column; gap: 12px
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn.sm { min-height: 36px; padding: 5px 12px; font-size: 13.5px; }
 .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-input[type="text"], textarea, select { width: 100%; font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--rule); background: var(--panel-2); }
+input[type="text"], input[type="search"], textarea, select { width: 100%; font-size: 16px; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--rule); background: var(--panel-2); }
 textarea { min-height: 76px; resize: vertical; direction: ltr; text-align: left; }
 label.f { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--ink-soft); margin-top: 10px; }
 .mark { padding-block: 11px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 6px; }
