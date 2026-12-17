@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.13.1';
+const VERSION = '1.13.2';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,7 +48,7 @@ const STR = {
     fpFail: 'ما قدرنا نجيب النشرة. تأكد من الإنترنت وجرب بعدين.', fpOld: 'هذي آخر نشرة وصلتنا، مب نشرة اليوم.', fpOpen: 'افتح النشرة في موقع الوزارة',
     fpSort: ['ترتيب النشرة', 'الأرخص', 'الأغلى'], fpWas: 'كان {p}',
     mwOn: 'تحذير بحري', mwNone: 'ما في تحذير بحري اليوم', mwUnknown: 'ما قدرنا نتأكد من التحذير البحري', mwChecking: 'نتأكد من التحذير البحري…',
-    mwUntil: 'إلى {t}', mwStarts: 'يبدأ {t}', mwWaves: 'الموج {a}–{b} قدم', fpOdd: 'كذا مكتوب في النشرة', mwFrom: 'من {a} إلى {b}', mwTitle: 'التحذيرات', mwSrc: 'المصدر: الأرصاد الجوية القطرية (تنبيهات الهيئة العامة للطيران المدني الرسمية).',
+    mwUntil: 'إلى {t}', mwStarts: 'يبدأ {t}', mwWaves: 'الموج {a}–{b} قدم', fpBad: 'السعر غلط في النشرة', mwFrom: 'من {a} إلى {b}', mwTitle: 'التحذيرات', mwSrc: 'المصدر: الأرصاد الجوية القطرية (تنبيهات الهيئة العامة للطيران المدني الرسمية).',
     mwOther: 'تنبيهات ثانية', mwOpen: 'افتح موقع الأرصاد', mwNoneLong: 'ما في تحذير بحري ساري من الأرصاد حسب آخر تحديث.',
     kAll: 'الكل', kFish: 'صيد', kBoat: 'بحرية', kSteps: 'الخطوات', kTip: 'نصيحة', kVideo: 'شوف فيديو',
     fish: 'نشاط السمك', faLv: ['ضعيف', 'متوسط', 'عالي'], faMaj: 'رئيسية', faMin: 'فرعية', faNow: 'الحين فترة {k} إلى {t}',
@@ -120,7 +120,7 @@ const STR = {
     fpFail: "Couldn't get the bulletin. Check the internet and try later.", fpOld: "This is the last bulletin we got, not today's.", fpOpen: 'Open the bulletin on the ministry site',
     fpSort: ['Bulletin order', 'Cheapest', 'Dearest'], fpWas: 'was {p}',
     mwOn: 'Marine warning', mwNone: 'No marine warning today', mwUnknown: "Couldn't check for a marine warning", mwChecking: 'Checking for a marine warning…',
-    mwUntil: 'until {t}', mwStarts: 'starts {t}', mwWaves: 'seas {a}–{b} ft', fpOdd: 'as printed in the bulletin', mwFrom: 'from {a} to {b}', mwTitle: 'Warnings', mwSrc: "Source: Qatar Meteorology Department (the Civil Aviation Authority's official alerts).",
+    mwUntil: 'until {t}', mwStarts: 'starts {t}', mwWaves: 'seas {a}–{b} ft', fpBad: 'Wrong price in the bulletin', mwFrom: 'from {a} to {b}', mwTitle: 'Warnings', mwSrc: "Source: Qatar Meteorology Department (the Civil Aviation Authority's official alerts).",
     mwOther: 'Other alerts', mwOpen: 'Open the Meteorology site', mwNoneLong: 'No marine warning from the Meteorology Department is in force as of the last update.',
     kAll: 'All', kFish: 'Fishing', kBoat: 'Boat', kSteps: 'Steps', kTip: 'Tip', kVideo: 'Watch a video',
     fish: 'Fish activity', faLv: ['Low', 'Average', 'High'], faMaj: 'major', faMin: 'minor', faNow: 'Now: {k} period until {t}',
@@ -1315,13 +1315,14 @@ function fillPrices() {
   when.innerHTML = `${d.date ? esc(t('fpDate', { d: dLbl })) + ' · ' : ''}${esc(ago(d.fetched))}${isToday ? '' : `<br><span class="fp-old">${esc(t('fpOld'))}</span>`}`;
   const q = fpQuery.trim().toLowerCase();
   let items = d.items.filter(i => !q || (i.ar || '').toLowerCase().includes(q) || (i.en || '').toLowerCase().includes(q));
-  if (fpSort) items = items.slice().sort((a, b) => fpSort === 1 ? (a.kg || 1e9) - (b.kg || 1e9) : (b.kg || 0) - (a.kg || 0));
+  const kg = i => i.odd ? null : i.kg;
+  if (fpSort) items = items.slice().sort((a, b) => fpSort === 1 ? (kg(a) || 1e9) - (kg(b) || 1e9) : (kg(b) || 0) - (kg(a) || 0));
   const prev = d.prev && d.prev.kg;
   ul.innerHTML = items.length ? items.map(i => {
-    const was = prev ? prev[i.en] : null, diff = was != null && i.kg != null ? Math.round((i.kg - was) * 100) / 100 : 0;
+    const was = prev && !i.odd ? prev[i.en] : null, diff = was != null && i.kg != null ? Math.round((i.kg - was) * 100) / 100 : 0;
     const country = L === 'ar' ? i.c_ar : i.c_en, local = /qatar|قطر/i.test(country || '');
     return `<li><span class="fp-n">${esc((L === 'ar' ? i.ar : i.en) || i.en || i.ar)}${local || !country ? '' : `<small>${esc(country)}</small>`}</span>`
-      + `<span class="fp-p">${i.kg ? `<b class="ltr${i.odd ? ' odd' : ''}"${i.odd ? ` title="${esc(t('fpOdd'))}"` : ''}>${esc(qr(i.kg))}${i.odd ? '?' : ''}</b><small>${esc(L === 'ar' ? 'ر.ق/كيلو' : 'QR/kg')}</small>${i.odd ? `<small class="fp-oddn">${esc(t('fpOdd'))}</small>` : ''}` : ''}${i.pk ? `<small>${esc(t('fpPack', { p: qr(i.pk) }))}</small>` : ''}`
+      + `<span class="fp-p">${i.odd ? `<span class="fp-bad">${esc(t('fpBad'))}</span>` : i.kg ? `<b class="ltr">${esc(qr(i.kg))}</b><small>${esc(L === 'ar' ? 'ر.ق/كيلو' : 'QR/kg')}</small>` : ''}${i.pk ? `<small>${esc(t('fpPack', { p: qr(i.pk) }))}</small>` : ''}`
       + `${diff ? `<em class="${diff > 0 ? 'up' : 'dn'}" title="${esc(t('fpWas', { p: qr(was) }))}">${diff > 0 ? '▲' : '▼'} ${esc(qr(Math.abs(diff)))}</em>` : ''}</span></li>`;
   }).join('') : `<li class="muted">${esc(t('fpNone'))}</li>`;
 }

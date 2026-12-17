@@ -154,7 +154,7 @@ def fish_prices(old, raw_dir=None):
             out["prev"], out["since"] = old.get("prev"), old.get("since", old.get("fetched"))
         else:
             out["prev"] = {"date": old.get("date") or old.get("since", old.get("fetched", ""))[:10],
-                           "kg": {i["en"]: i["kg"] for i in old["items"]}}
+                           "kg": {i["en"]: i["kg"] for i in old["items"] if not i.get("odd")}}
             out["since"] = out["fetched"]
     else:
         out["since"] = out["fetched"]
