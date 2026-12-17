@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"><identifier>QA-2026-12-17-1</identifier><sender>qmd@caa.gov.qa</sender>
+<sent>2026-12-17T09:00:00+03:00</sent><status>Actual</status><msgType>Alert</msgType><scope>Public</scope>
+<info><language>ar</language><category>Met</category><event>تحذير بحري</event><urgency>Expected</urgency><severity>Moderate</severity><certainty>Likely</certainty>
+<effective>2026-12-17T09:00:00+03:00</effective><onset>2026-12-17T12:00:00+03:00</onset><expires>2026-12-20T18:00:00+03:00</expires>
+<headline>رياح قوية وأمواج عالية في عرض البحر</headline><description>رياح شمالية غربية 18-28 عقدة وأمواج 5-9 قدم في عرض البحر.</description>
+<area><areaDesc>Qatar offshore</areaDesc></area></info>
+<info><language>en</language><category>Met</category><event>Marine warning</event><urgency>Expected</urgency><severity>Moderate</severity><certainty>Likely</certainty>
+<effective>2026-12-17T09:00:00+03:00</effective><onset>2026-12-17T12:00:00+03:00</onset><expires>2026-12-20T18:00:00+03:00</expires>
+<headline>Strong wind and high seas offshore</headline><description>NW wind 18-28 kt, seas 5-9 ft offshore.</description>
+<area><areaDesc>Qatar offshore</areaDesc></area></info></alert>

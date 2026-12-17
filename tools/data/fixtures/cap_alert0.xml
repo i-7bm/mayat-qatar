@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"><identifier>QA-2026-12-01-1</identifier><sent>2026-12-01T09:00:00+03:00</sent><status>Actual</status><msgType>Alert</msgType>
+<info><language>en</language><event>Fog</event><severity>Minor</severity><expires>2026-12-01T10:00:00+03:00</expires><headline>Fog in places</headline><description>Fog over the BAHRAIN road.</description></info></alert>

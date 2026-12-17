@@ -1,0 +1,37 @@
+name: data
+# Fish prices (the Ministry of Commerce and Industry's daily bulletin) and official warnings (Qatar Civil Aviation
+# Authority / Meteorology CAP feed) for the app. A phone cannot read those sites itself (no CORS), so GitHub
+# fetches them every two hours and keeps small JSON files on the `data` branch, which the app reads from
+# raw.githubusercontent.com. A source that fails keeps its last good file. See tools/data/fetch_sources.py.
+on:
+  schedule:
+    - cron: '23 */2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/data/**', '.github/workflows/data.yml']
+permissions:
+  contents: write
+concurrency:
+  group: data
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Last data
+        run: git clone --depth 1 --branch data "https://github.com/${{ github.repository }}.git" out || mkdir -p out
+      - name: Fetch
+        run: python3 tools/data/fetch_sources.py out --probe
+      - name: Publish to the data branch
+        run: |
+          cd out
+          rm -rf .git
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "data $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
