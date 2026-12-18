@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.16';
+const VERSION = '1.16.1';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -78,7 +78,7 @@ const STR = {
     disclaimer: 'أوقات المد محسوبة على جوالك من نموذج توافقي مُعاير على جداول إدارة الأرصاد الجوية القطرية. الفرق المعتاد أقل من 15 دقيقة، وقد يزيد في أيام الفساد لما تطول الوقفة. الرياح القوية والضغط تقدّم وتأخّر الماية. للاسترشاد فقط وليست للملاحة.',
     khorNote: 'بيانات الخور الرسمية قليلة، فأوقاتها تقريبية أكثر من باقي المناطق.',
     laffanNote: 'راس لفان ما لها جدول من الأرصاد، فأوقاتها من نموذج مد عالمي (FES) وتقريبية أكثر من باقي المناطق.',
-    simaismaNote: 'سميسمة ما لها جدول من الأرصاد، فأوقاتها محسوبة بين جدولي الدوحة والخور (أقرب للخور)، وتقريبية أكثر من باقي المناطق.',
+    simaismaNote: 'سميسمة ما لها جدول من الأرصاد، فأوقاتها محسوبة بين الدوحة وراس لفان، وتقريبية أكثر من باقي المناطق.',
     worksOffline: 'المد والصلاة والقمر تشتغل بدون إنترنت. الطقس يحتاج اتصال.',
     gpsPort: 'الأقرب لي',
     scrubHint: 'اسحب الرسم يمين ويسار',
@@ -156,7 +156,7 @@ const STR = {
     disclaimer: "Tide times are computed on your phone from a harmonic model fitted to Qatar Meteorology Department tables. They usually agree within 15 minutes, less closely on fasad days when the water stands for a long time. Strong wind and pressure move the tide earlier or later. For guidance only, not for navigation.",
     khorNote: 'Official data for Al Khor is thin, so its times are rougher than the other ports.',
     laffanNote: 'QMD publishes no table for Ras Laffan, so its times come from a global tide model (FES) and are rougher than the other ports.',
-    simaismaNote: 'QMD publishes no table for Simaisma, so its times are worked out between the Doha and Al Khor tables (nearer Al Khor) and are rougher than the other ports.',
+    simaismaNote: 'QMD publishes no table for Simaisma, so its times are worked out between Doha and Ras Laffan and are rougher than the other ports.',
     worksOffline: 'Tides, prayer times and the moon work offline. Weather needs a connection.',
     gpsPort: 'Nearest to me',
     scrubHint: 'Drag the graph left or right',

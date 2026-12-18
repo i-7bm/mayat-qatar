@@ -33,7 +33,7 @@ def write(path, text):
 def mix_constants(stations, s):
     """Constants for a port with no tide table of its own, "mix": [port a, port b, w]: each constituent's amplitude
     and phase taken as one complex number, (1 - w)·a + w·b, so the tide changes smoothly along the coast between them.
-    Simaisma (H asked, v1.16): Doha and Al Khor, w = 0.72 by distance along the coast. The same method put Al Wakrah
+    Simaisma (H asked, v1.16): Doha and Ras Laffan, w = 0.45 by distance along the coast. The same method put Al Wakrah
     (from Doha and Mesaieed) within a median 19 min of QMD's times, against 7 min for Wakrah's own constants."""
     a, b, w = s["mix"]
     A, B = (next(x for x in stations if x["id"] == i) for i in (a, b))
