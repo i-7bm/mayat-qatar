@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.14';
+const VERSION = '1.15';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,7 +48,8 @@ const STR = {
     fpFail: 'ما قدرنا نجيب النشرة. تأكد من الإنترنت وجرب بعدين.', fpOld: 'هذي آخر نشرة وصلتنا، مب نشرة اليوم.', fpOpen: 'افتح النشرة في موقع الوزارة',
     fpSort: ['ترتيب النشرة', 'الأرخص', 'الأغلى'], fpWas: 'كان {p}',
     mwOn: 'تحذير بحري', mwNone: 'ما في تحذير بحري اليوم', mwUnknown: 'ما قدرنا نتأكد من التحذير البحري', mwChecking: 'نتأكد من التحذير البحري…',
-    mwUntil: 'إلى {t}', mwStarts: 'يبدأ {t}', mwWaves: 'الموج {a}–{b} قدم', fpBad: 'السعر غلط في النشرة',
+    mwUntil: 'إلى {t}', mwStarts: 'يبدأ {t}', mwWaves: 'الموج {a}–{b} قدم',
+    mwWind: 'الرياح {a}–{b} {u}', mwWind1: 'الرياح {a} {u}', mwWindTo: 'الرياح تصل {g} {u}', mwReach: '، تصل {g}', mwWindFc: 'سرعة الرياح من توقعات الطقس في {p} خلال وقت التحذير', fpBad: 'السعر غلط في النشرة',
     fcTitle: 'حاسبة السمك', fcHint: 'اضغط + جنب أي سمكة تحت عشان تضيفها، وبعدين حط كم كيلو.', fcTotal: 'المجموع', fcNote: 'حسب أعلى سعر مسموح في النشرة.',
     fcClear: 'امسح الكل', fcAdd: 'أضف {n} للحاسبة', fcAdded: '{n} · {k} كيلو', fcKg: 'كيلو', fcNoPrice: 'ما له سعر في النشرة', fcLess: 'نص كيلو أقل',
     fcMore: 'نص كيلو زيادة', fcDel: 'شيل {n}', fcQr: '{p} ر.ق', fcKgOf: 'كم كيلو {n}', fcSee: 'شوف الحاسبة',
@@ -124,7 +125,8 @@ const STR = {
     fpFail: "Couldn't get the bulletin. Check the internet and try later.", fpOld: "This is the last bulletin we got, not today's.", fpOpen: 'Open the bulletin on the ministry site',
     fpSort: ['Bulletin order', 'Cheapest', 'Dearest'], fpWas: 'was {p}',
     mwOn: 'Marine warning', mwNone: 'No marine warning today', mwUnknown: "Couldn't check for a marine warning", mwChecking: 'Checking for a marine warning…',
-    mwUntil: 'until {t}', mwStarts: 'starts {t}', mwWaves: 'seas {a}–{b} ft', fpBad: 'Wrong price in the bulletin',
+    mwUntil: 'until {t}', mwStarts: 'starts {t}', mwWaves: 'seas {a}–{b} ft',
+    mwWind: 'wind {a}–{b} {u}', mwWind1: 'wind {a} {u}', mwWindTo: 'wind reaching {g} {u}', mwReach: ', reaching {g}', mwWindFc: 'Wind speed from the weather forecast at {p} for the warning period', fpBad: 'Wrong price in the bulletin',
     fcTitle: 'Fish calculator', fcHint: 'Tap + next to any fish below to add it, then set the kilos.', fcTotal: 'Total', fcNote: 'At the highest price the bulletin allows.',
     fcClear: 'Clear all', fcAdd: 'Add {n} to the calculator', fcAdded: '{n} · {k} kg', fcKg: 'kg', fcNoPrice: 'No price in the bulletin', fcLess: 'Half a kilo less',
     fcMore: 'Half a kilo more', fcDel: 'Remove {n}', fcQr: 'QR {p}', fcKgOf: 'Kilos of {n}', fcSee: 'See the calculator',
@@ -1286,20 +1288,56 @@ async function todayMarine() {
   const el = $('mw');
   if (el && S.tab === 'today') el.outerHTML = marineStrip(c);
 }
-function openMarine() {
-  const c = cachedData('marine.json') || null;
-  const one = a => { const i = alInfo(a), a0 = Date.parse(a.onset || a.sent), b0 = a.expires ? Date.parse(a.expires) : null;
-    return `<div class="mw-al${a.marine ? ' on' : ''}"><b>${esc(i.ev || i.hl || t('mwOn'))}</b>${a.waves ? `<p class="mw-wv">${I.waveSm}<span>${esc(t('mwWaves', { a: a.waves[0], b: a.waves[1] }))}</span></p>` : ''}${i.hl && i.ev ? `<p>${esc(i.hl)}</p>` : ''}${i.d ? `<p class="small">${esc(i.d)}</p>` : ''}${i.ins ? `<p class="small muted">${esc(i.ins)}</p>` : ''}<p class="small muted">${esc(b0 ? t('mwFrom', { a: dayTime(a0), b: dayTime(b0) }) : dayTime(a0))}</p></div>`; };
+// wind speed for a warning (H asked, v1.15): the warning's own figures when it gives them; otherwise, for a warning
+// about wind, the chosen port's forecast over the warning's hours (the Met Department's text often only says «fresh to strong»)
+const WINDY = /wind|رياح/i;
+const alText = a => ['ar', 'en'].map(l => a[l] ? [a[l].ev, a[l].hl, a[l].d].join(' ') : '').join(' ');
+function wxFresh(st) {
+  let d = wxMem[st.id] || null;
+  if (!d) { try { d = JSON.parse(localStorage.getItem(WX_KEY + st.id) || 'null'); } catch (e) { d = null; } }
+  return d && d.f && d.f.hourly && Date.now() - d.at < 12 * HOUR ? d : null;
+}
+function warnWind(a) {
+  if (a.wind || a.wmax) return { lo: a.wind ? a.wind[0] : null, hi: a.wind ? a.wind[1] : null, reach: a.wmax || null };
+  if (!WINDY.test(alText(a))) return null;
+  const st = station(), d = wxFresh(st);
+  if (!d) return null;
+  const h = d.f.hourly, a0 = Math.max(Date.parse(a.onset || a.sent), Math.floor(Date.now() / HOUR) * HOUR), b0 = a.expires ? Date.parse(a.expires) : a0 + DAY;
+  let lo = Infinity, hi = -Infinity, g = -Infinity;
+  h.time.forEach((x, k) => {
+    const ms = Date.parse(x + ':00+03:00'), w = h.wind_speed_10m[k], gu = h.wind_gusts_10m ? h.wind_gusts_10m[k] : null;
+    if (ms < a0 || ms > b0 || w == null) return;
+    lo = Math.min(lo, w); hi = Math.max(hi, w); if (gu != null) g = Math.max(g, gu);
+  });
+  return hi < 0 ? null : { lo, hi, gust: g, st };
+}
+function windTxt(w) {
+  const u = windUnit(), hi = w.hi == null ? null : windVal(w.hi), lo = w.lo == null ? null : windVal(w.lo);
+  let s = hi == null ? t('mwWindTo', { g: windVal(w.reach), u }) : lo === hi ? t('mwWind1', { a: hi, u }) : t('mwWind', { a: lo, b: hi, u });
+  if (w.reach && hi != null) s += t('mwReach', { g: windVal(w.reach) });
+  if (w.gust != null && windVal(w.gust) > hi) s += ` · ${t('gust')} ${windVal(w.gust)}`;
+  return s;
+}
+function openMarine(again) {
+  const c = cachedData('marine.json') || null, hadFocus = again && $('sheet-box').contains(document.activeElement);
+  const one = a => { const i = alInfo(a), a0 = Date.parse(a.onset || a.sent), b0 = a.expires ? Date.parse(a.expires) : null, w = warnWind(a);
+    return `<div class="mw-al${a.marine ? ' on' : ''}"><b>${esc(i.ev || i.hl || t('mwOn'))}</b>${a.waves ? `<p class="mw-wv">${I.waveSm}<span>${esc(t('mwWaves', { a: a.waves[0], b: a.waves[1] }))}</span></p>` : ''}${w ? `<p class="mw-wd">${I.windSm}<span>${esc(windTxt(w))}</span></p>${w.st ? `<p class="small muted mw-fc">${esc(t('mwWindFc', { p: sName(w.st) }))}</p>` : ''}` : ''}${i.hl && i.ev ? `<p>${esc(i.hl)}</p>` : ''}${i.d ? `<p class="small">${esc(i.d)}</p>` : ''}${i.ins ? `<p class="small muted">${esc(i.ins)}</p>` : ''}<p class="small muted">${esc(b0 ? t('mwFrom', { a: dayTime(a0), b: dayTime(b0) }) : dayTime(a0))}</p></div>`; };
   const on = c ? marineNow(c.d) : [], other = c ? otherNow(c.d) : [];
   $('sheet-box').innerHTML = `
     <h2 id="sheet-title">${esc(t('mwTitle'))}</h2>
     ${!c ? `<p>${esc(t('mwUnknown'))}</p>` : on.length ? on.map(one).join('') : `<p class="mw-ok">${I.checkSm}<span>${esc(t('mwNoneLong'))}</span></p>`}
     ${other.length ? `<h3 class="fa-h3">${esc(t('mwOther'))}</h3>${other.map(one).join('')}` : ''}
-    <p class="small muted" style="margin:12px 0 0">${esc(t('mwSrc'))}${c ? ' ' + esc(ago(c.d.fetched)) : ''}</p>
+    <p class="small muted" id="mw-src" style="margin:12px 0 0">${esc(t('mwSrc'))}${c ? ' ' + esc(ago(c.d.fetched)) : ''}</p>
     <a class="btn" href="https://www.qweather.gov.qa/" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">${esc(t('mwOpen'))}</a>
     <button type="button" class="btn" data-act="close" style="width:100%;margin-top:8px">${esc(t('close'))}</button>`;
   $('sheet').hidden = false;
+  if (again && !hadFocus) return;
   $('sheet-box').querySelector('[data-act="close"]').focus({ preventScroll: true });
+  if (again) return;
+  // the forecast wind needs the port's weather: fetch it when the phone has none fresh, then fill the sheet again
+  const st = station();
+  if (on.concat(other).some(a => !a.wind && !a.wmax && WINDY.test(alText(a))) && !wxFresh(st))
+    getWx(st).then(() => { if (!$('sheet').hidden && $('mw-src') && S.station === st.id) openMarine(true); }).catch(() => {});
 }
 let fpQuery = '', fpSort = 0;
 function pricesHtml() {

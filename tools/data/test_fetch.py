@@ -40,4 +40,11 @@ page = {u: open(os.path.join(FIX, f), encoding="utf-8").read().replace("29.00", 
 fs.get = lambda url, raw_dir=None, name=None, tries=3: page["ar" if url == fs.MOCI["ar"] else "en"]
 f_odd = fs.fish_prices(None)
 assert [i["kg"] for i in f_odd["items"] if i.get("odd")] == [2900.0], f_odd["items"]
+# wind in knots, only when the warning gives figures (the fixture, like the real 17 Dec warning, says «fresh to strong»)
+assert "wind" not in w2["alerts"][0] and "wmax" not in w2["alerts"][0], w2["alerts"][0]
+assert fs.wind_kt({"en": {"d": "NW wind 18-28 KT, reaching 35 KT offshore. Seas 7 to 13 feet."}}) == ([18, 28], 35)
+assert fs.wind_kt({"ar": {"d": "رياح شمالية غربية ١٥ إلى ٢٥ عقدة تصل إلى ٣٠ عقدة، والموج ٧ إلى ١٣ قدم"}}) == ([15, 25], 30)
+assert fs.wind_kt({"en": {"d": "Winds gusting to 40 knots at times."}}) == (None, 40)
+assert fs.wind_kt({"en": {"d": "Winds 20 to 30 KT, gusts 25 KT."}}) == ([20, 30], None)
+assert fs.wind_kt({"en": {"d": "North-westerly winds ranging from fresh to strong speed, waves 7 to 13 feet."}}) == (None, None)
 print("ok:", len(fish["items"]), "fish rows;", len(w["alerts"]), "warning;", json.dumps(m["en"])[:80])

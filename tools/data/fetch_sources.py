@@ -253,6 +253,11 @@ def warnings(old, raw_dir=None):
                 break
     for a in out:
         a["waves"] = waves_ft(a)
+        wind, reach = wind_kt(a)
+        if wind:
+            a["wind"] = wind
+        if reach:
+            a["wmax"] = reach
         fix_ar_waves(a)
     out.sort(key=lambda x: x["sent"] or "", reverse=True)
     return {"v": 1, "fetched": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "src": "https://www.qweather.gov.qa/", "feed": CAP_RSS["ar"], "alerts": out}
@@ -269,6 +274,29 @@ def waves_ft(a):
             if 0 < lo <= hi <= 30:
                 return [lo if lo % 1 else int(lo), hi if hi % 1 else int(hi)]
     return None
+
+
+DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def wind_kt(a):
+    """Wind speed in knots when the warning gives it: ([low, high] or None, reaching or None). H asked for the wind
+    speed beside the waves (v1.15); the Met Department's warnings often only say «fresh to strong», and then the app
+    shows the port's forecast for the warning's hours instead."""
+    for lang, unit in (("en", r"(?:kt|kts|knots?)\b"), ("ar", r"عقد")):
+        i = a.get(lang) or {}
+        d = (i.get("hl", "") + " . " + i.get("d", "")).translate(DIGITS)
+        rng = re.search(r"(\d{1,2})\s*(?:to|-|–|إلى|الى)\s*(\d{1,2})\s*" + unit, d, re.I)
+        lo = hi = None
+        if rng and 0 < int(rng.group(1)) <= int(rng.group(2)) <= 80:
+            lo, hi = int(rng.group(1)), int(rng.group(2))
+        reach = re.search(r"(?:reach\w*|gust\w*|up to|تصل|هبات)\D{0,12}?(\d{1,2})\s*" + unit, d, re.I)
+        g = int(reach.group(1)) if reach else None
+        if g is not None and hi is not None and g <= hi:
+            g = None
+        if hi is not None or g:
+            return ([lo, hi] if hi is not None else None), g
+    return None, None
 
 
 AR_WAVES = re.compile(r"(\d+(?:\.\d+)?)\s*(?:إلى|الى|-|–)\s*(\d+(?:\.\d+)?)\s*(قدم|أقدام)")
