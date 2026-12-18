@@ -3,9 +3,11 @@
     python3 tools/build.py            # docs/index.html, docs/sw.js, docs/manifest.webmanifest
     python3 tools/build.py --icons    # also redraw the app icons (needs Pillow)
     python3 tools/build.py --preview  # also write dist/preview.html: one file, no service worker
+    python3 tools/build.py --remix    # also remake the constants of mixed ports ("mix" in data/stations.json)
 
 Edit src/ and data/, never docs/ by hand.
 """
+import cmath
 import json
 import math
 import os
@@ -26,6 +28,49 @@ def read(*parts):
 def write(path, text):
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
+
+
+def mix_constants(stations, s):
+    """Constants for a port with no tide table of its own, "mix": [port a, port b, w]: each constituent's amplitude
+    and phase taken as one complex number, (1 - w)·a + w·b, so the tide changes smoothly along the coast between them.
+    Simaisma (H asked, v1.16): Doha and Al Khor, w = 0.72 by distance along the coast. The same method put Al Wakrah
+    (from Doha and Mesaieed) within a median 19 min of QMD's times, against 7 min for Wakrah's own constants."""
+    a, b, w = s["mix"]
+    A, B = (next(x for x in stations if x["id"] == i) for i in (a, b))
+    z = {c: (1 - w) * A["hm"][0] * A["k"][c][0] * cmath.exp(1j * math.radians(A["k"][c][1]))
+         + w * B["hm"][0] * B["k"][c][0] * cmath.exp(1j * math.radians(B["k"][c][1])) for c in A["k"]}
+    top = max(abs(v) for v in z.values())
+    k = {c: [round(abs(v) / top, 4), round(round(math.degrees(cmath.phase(v)) % 360, 2) % 360, 2)] for c, v in z.items()}
+    return k, [round(top, 4), round((1 - w) * A["hm"][1] + w * B["hm"][1], 4)]
+
+
+def dump_stations(stations):
+    # the layout data/stations.json is kept in: one line of fields per port, then its constants one per line
+    out = []
+    for s in stations:
+        head = ", ".join(f"{json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for k, v in s.items() if k != "k")
+        if s.get("k") is None:
+            out.append("  {" + head + ', "k": null}')
+        else:
+            out.append("  {" + head + ', "k": {\n' + ",\n".join(f"    {json.dumps(c)}: {json.dumps(v)}" for c, v in s["k"].items()) + "\n  }}")
+    return "[\n" + ",\n".join(out) + "\n]\n"
+
+
+def check_mixed(remix):
+    # a mixed port must follow the ports it is made from; stop if they were refitted and it was not remade
+    stations = json.loads(read(DATA, "stations.json"))
+    stale = []
+    for s in stations:
+        if "mix" in s:
+            k, hm = mix_constants(stations, s)
+            if s.get("k") != k or s.get("hm") != hm:
+                stale.append(s["id"])
+                s["k"], s["hm"] = k, hm
+    if stale and remix:
+        write(os.path.join(DATA, "stations.json"), dump_stations(stations))
+        print("remade", ", ".join(stale))
+    elif stale:
+        sys.exit(f"data/stations.json: {', '.join(stale)} no longer match the ports they are made from; run python3 tools/build.py --remix")
 
 
 def stations_js():
@@ -124,6 +169,7 @@ def icon(size, maskable=False):
 
 
 def main(args):
+    check_mixed("--remix" in args)
     os.makedirs(OUT, exist_ok=True)
     write(os.path.join(OUT, "index.html"), assemble(True))
     write(os.path.join(OUT, "manifest.webmanifest"), json.dumps(MANIFEST, ensure_ascii=False, indent=2) + "\n")
