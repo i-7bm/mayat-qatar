@@ -149,6 +149,13 @@ main { padding-block: 12px 8px; display: flex; flex-direction: column; gap: 12px
 .fa .more { align-self: center; font-size: 12.5px; font-weight: 600; color: var(--accent-text); }
 .fa-sum { display: flex; align-items: center; justify-content: space-between; margin: 12px 2px 6px; }
 .fa-sum .fa-lv { font-size: 17px; } .fa-sum .stars { font-size: 18px; }
+.fa-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 12px 0 2px; }
+.fa-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 7px; border-radius: 12px; border: 1.5px solid var(--rule); background: var(--panel-2); color: inherit; }
+.fa-day small { font-size: 11px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.fa-day b { font-family: var(--font-num); font-size: 20px; line-height: 1.1; }
+.fa-day.l0 b { color: var(--ink-soft); } .fa-day.l1 b { color: var(--accent-text); } .fa-day.l2 b { color: var(--up); }
+.fa-day .stars { font-size: 9px; gap: 0; color: var(--accent-text); }
+.fa-day[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
 .fa-h3 { margin: 16px 0 8px; font-size: 14.5px; font-weight: 700; color: var(--ink-soft); }
 .fa-per { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .fa-per li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: var(--panel-2); font-size: 14px; }
