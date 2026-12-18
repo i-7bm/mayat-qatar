@@ -341,6 +341,62 @@ function fishActivity(st, d0, noCurve) {
   return out;
 }
 
+/* ---- Days to go out (H asked, v1.17). For one Qatar day: which hours from two hours before sunrise to two hours after
+   sunset are fit to be at sea, meaning no official marine warning and the forecast wind, gusts and waves under the
+   user's limits, then a verdict. hourly: { t: [ms], wind: [kn], gust: [kn], dir: [deg], wave: [m] } (nulls allowed);
+   alerts: [{ a: ms, b: ms }] marine warnings; lim: { wind: kn, wave: m }; gusts may reach 1.4 × the wind limit.
+   v: 2 go (every hour fit and the worst under 80 % of the limits), 1 with care (fit but near the limits, or fit only
+   part of the day: win is the longest fit stretch, at least 3 hours), 0 stay in, null with no forecast for most of the
+   day; done when today's hours are already over. ---- */
+const TRIP_NEAR = 0.8, TRIP_GUST = 1.4, TRIP_MIN_H = 3;
+function tripDay(st, d0, hourly, alerts, lim, now) {
+  const pt = prayerTimes(d0, st.lat, st.lon);
+  const w0 = Math.ceil((pt.rise - 2 * HOUR) / HOUR) * HOUR, w1 = Math.floor((pt.set + 2 * HOUR) / HOUR) * HOUR;
+  const a = now != null && now > w0 ? Math.ceil(now / HOUR) * HOUR : w0;
+  const out = { v: null, win: null, warn: false, over: { wind: false, wave: false }, near: false, wind: null, gust: null, wave: null, dir: null, hrs: [], done: a > w1 };
+  if (out.done) return out;
+  const idx = new Map(hourly.t.map((t, i) => [t, i]));
+  let all = 0, sx = 0, sy = 0;
+  for (let t = a; t <= w1; t += HOUR) {
+    all++;
+    const i = idx.get(t);
+    if (i == null || hourly.wind[i] == null) continue;
+    const w = hourly.wind[i], g = hourly.gust ? hourly.gust[i] : null, v = hourly.wave ? hourly.wave[i] : null, dg = hourly.dir ? hourly.dir[i] : null;
+    const warn = alerts.some(x => x.a <= t && t < x.b);
+    const ow = w > lim.wind || (g != null && g > lim.wind * TRIP_GUST), ov = v != null && v > lim.wave;
+    out.hrs.push({ t, w, g, v, d: dg, warn, ow, ov, fit: !warn && !ow && !ov });
+    if (dg != null) { sx += w * Math.sin(dg * Math.PI / 180); sy += w * Math.cos(dg * Math.PI / 180); }
+  }
+  const H = out.hrs;
+  if (H.length < all / 2) { out.hrs = []; return out; }
+  const ws = H.map(h => h.w), gs = H.map(h => h.g).filter(x => x != null), vs = H.map(h => h.v).filter(x => x != null);
+  out.wind = [Math.min(...ws), Math.max(...ws)];
+  out.gust = gs.length ? Math.max(...gs) : null;
+  out.wave = vs.length ? [Math.min(...vs), Math.max(...vs)] : null;
+  out.dir = sx || sy ? (Math.atan2(sx, sy) * 180 / Math.PI + 360) % 360 : null;
+  out.warn = H.some(h => h.warn); out.over.wind = H.some(h => h.ow); out.over.wave = H.some(h => h.ov);
+  out.near = out.wind[1] > TRIP_NEAR * lim.wind || (out.gust != null && out.gust > TRIP_NEAR * TRIP_GUST * lim.wind) || (out.wave != null && out.wave[1] > TRIP_NEAR * lim.wave);
+  // the longest run of fit hours; a run that meets a warning starts or ends at the warning's own time
+  let best = null;
+  for (let i = 0; i < H.length; i++) {
+    if (!H[i].fit || (i && H[i - 1].fit && H[i - 1].t === H[i].t - HOUR)) continue;
+    let j = i;
+    while (j + 1 < H.length && H[j + 1].fit && H[j + 1].t === H[j].t + HOUR) j++;
+    if (!best || j - i > best[1] - best[0]) best = [i, j];
+  }
+  if (best && best[1] - best[0] + 1 === H.length && !out.near) out.v = 2;
+  else if (best && best[1] - best[0] + 1 === H.length) out.v = 1;
+  else if (best && best[1] - best[0] + 1 >= TRIP_MIN_H) {
+    out.v = 1;
+    let s = H[best[0]].t, e = H[best[1]].t;
+    const pre = H[best[0] - 1], post = H[best[1] + 1];
+    if (pre && pre.warn && !pre.ow && !pre.ov) for (const x of alerts) if (x.b > pre.t && x.b <= s) s = Math.min(s, x.b);
+    if (post && post.warn && !post.ow && !post.ov) for (const x of alerts) if (x.a >= e && x.a < post.t) e = Math.max(e, x.a);
+    out.win = [s, e];
+  } else out.v = 0;
+  return out;
+}
+
 /* ---- Hijri date (Umm al-Qura via Intl, tabular fallback) ---- */
 let HIJRI_FMT = null;
 function hijriFmt() {
@@ -557,4 +613,4 @@ function fmtCoord(v, isLat, mode) {
   if (mi === 60) { mi = 0; dg += 1; }
   return `${dg}° ${String(mi).padStart(2, '0')}′ ${sec.padStart(4, '0')}″ ${h}`;
 }
-if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, fitTide, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, moonPos, moonPhaseIdx, nextPhase, moonEvents, dayMove, currentStrength, fishActivity, FA_LEVELS, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, kfSvg, kfCurve, DAY, HOUR };
+if (typeof module !== 'undefined') module.exports = { vfu, tideAt, tideExtremes, tideRange, fitTide, qParts, qMidnight, qDayStart, prayerTimes, qatarPrayer, inDohaZone, sunEvents, QCH, DOHA_REF, moonInfo, moonPos, moonPhaseIdx, nextPhase, moonEvents, dayMove, currentStrength, fishActivity, FA_LEVELS, tripDay, TRIP_NEAR, TRIP_GUST, hijriOf, hamlFasad, bearingTo, distanceKm, parseCoords, fmtCoord, KAABA, kfSvg, kfCurve, DAY, HOUR };

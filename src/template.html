@@ -186,6 +186,38 @@ main { padding-block: 12px 8px; display: flex; flex-direction: column; gap: 12px
 .fp-p { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; justify-content: flex-end; text-align: end; }
 .fp-p b { font-family: var(--font-num); font-size: 21px; } .fp-p .fp-bad { font-size: 13px; font-weight: 600; color: var(--waqfa); } .fp-p small { color: var(--ink-soft); font-size: 12px; }
 .fp-p em { font-style: normal; font-size: 12px; font-weight: 700; font-family: var(--font-num); } .fp-p em.up { color: var(--down); } .fp-p em.dn { color: var(--up); }
+/* days to go out: card on Today and the week sheet */
+.tp-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.tp-c { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 0 7px; border-radius: 12px; border: 1.5px solid transparent; }
+.tp-c small { font-size: 11.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.tp-c i { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; }
+.tp-c.go i, .tp-b.go { background: color-mix(in srgb, var(--up) 20%, transparent); color: var(--up); }
+.tp-c.care i, .tp-b.care { background: color-mix(in srgb, var(--waqfa) 20%, transparent); color: var(--waqfa); }
+.tp-c.no i, .tp-b.no { background: color-mix(in srgb, var(--down) 20%, transparent); color: var(--down); }
+.tp-c.na i, .tp-c.done i, .tp-b.na, .tp-b.done { background: var(--panel-2); color: var(--ink-soft); }
+.tp-c.best { border-color: var(--up); background: var(--panel-2); }
+.tp-sum { font-size: 13.5px; line-height: 1.4; color: var(--ink-soft); text-align: center; }
+.tp-lims { display: grid; gap: 8px; margin: 12px 0 4px; padding: 12px; border: 1px solid var(--rule); border-radius: 16px; background: var(--panel-2); }
+.tp-lims .tp-lt { font-size: 14px; font-weight: 700; } .tp-lims p { margin: 0; line-height: 1.5; }
+.tp-lim { display: flex; align-items: center; gap: 8px; } .tp-lim > span { flex: 1; font-size: 15px; font-weight: 600; }
+.tp-lim b { min-width: 34px; text-align: center; font-family: var(--font-num); font-size: 24px; } .tp-lim small { min-width: 36px; color: var(--ink-soft); font-size: 13px; }
+.tp-st { width: 38px; height: 38px; border-radius: 10px; border: 1.5px solid var(--rule); background: var(--panel); font-size: 20px; font-weight: 700; line-height: 1; padding: 0; color: inherit; }
+.tp-stale { color: var(--warn-ink); background: var(--warn-bg); border: 1px solid var(--warn-rule); border-radius: 12px; padding: 8px 10px; }
+.tp-day { margin-top: 10px; padding: 12px; border: 1px solid var(--rule); border-radius: 16px; background: var(--panel); }
+.tp-day.best { border: 2px solid var(--up); }
+.tp-dh { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.tp-dn b { font-size: 16px; } .tp-dn small { color: var(--ink-soft); font-size: 12.5px; }
+.tp-best { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; font-style: normal; background: color-mix(in srgb, var(--up) 20%, transparent); color: var(--up); }
+.tp-b { flex: none; max-width: 60%; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; text-align: center; line-height: 1.35; }
+.tp-l { display: flex; align-items: flex-start; gap: 6px; margin: 5px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-soft); }
+.tp-l > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--ink-soft); } .tp-l.why, .tp-l.why > svg { color: var(--down); }
+.tp-ev { white-space: nowrap; } .tp-ev.H { color: var(--up); } .tp-ev.L { color: var(--down); }
+.tp-hrs summary { margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--accent-text); cursor: pointer; }
+.tp-hrs table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 13px; }
+.tp-hrs th { font-size: 11.5px; font-weight: 600; color: var(--ink-soft); } .tp-hrs th small { font-size: 10.5px; }
+.tp-hrs th, .tp-hrs td { padding: 5px 2px; text-align: center; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.tp-hrs tr.bad td { color: var(--down); background: color-mix(in srgb, var(--down) 7%, transparent); }
+.tp-hrs td svg { width: 12px; height: 12px; vertical-align: -1px; margin-inline-end: 3px; } .tp-ar { color: var(--wind); }
 /* fish calculator (Prices tool) */
 .fp-list li .fp-add { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--rule); background: var(--panel-2); color: var(--accent-text); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 .fp-list li .fp-add:active { background: var(--accent); color: #111; } .fp-add-x { flex: none; width: 34px; }

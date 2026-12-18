@@ -91,3 +91,35 @@ if (bad) { console.error('\nFAIL: a port has a median error above 20 min'); proc
   if (haml / nh < fasad / nf + 0.1) { console.error('FAIL: haml days should score clearly higher than fasad days', (haml / nh).toFixed(2), (fasad / nf).toFixed(2)); process.exit(1); }
   console.log(`fish activity at Doha 2026: low/average/high days ${lv.join('/')}, mean score haml ${(haml / nh * 100).toFixed(0)} % vs fasad ${(fasad / nf * 100).toFixed(0)} %`);
 }
+
+// Days to go out: the verdict rules on made-up forecasts for Doha, 20 Dec 2026 (sunrise about 6:15, sunset 4:47)
+{
+  const st = ST.find(s => s.id === 'doha'), d0 = c.qDayStart(2026, 12, 20), lim = { wind: 15, wave: 0.9 };
+  const day = (wind, wave, gust) => {
+    const h = { t: [], wind: [], gust: [], dir: [], wave: [] };
+    for (let t = d0 - 6 * c.HOUR; t < d0 + 30 * c.HOUR; t += c.HOUR) {
+      const hh = c.qParts(t).hh;
+      h.t.push(t); h.wind.push(wind(hh)); h.gust.push(gust ? gust(hh) : wind(hh) * 1.2); h.dir.push(320); h.wave.push(wave(hh));
+    }
+    return h;
+  };
+  const fail = (m, r) => { console.error('FAIL: days to go out:', m, JSON.stringify({ v: r.v, win: r.win, near: r.near, over: r.over, done: r.done })); process.exit(1); };
+  const at = (hh, mm) => d0 + (hh * 60 + (mm || 0)) * 60000;
+  let r = c.tripDay(st, d0, day(() => 8, () => 0.4), [], lim);
+  if (r.v !== 2 || r.win) fail('a calm day should be good to go', r);
+  r = c.tripDay(st, d0, day(() => 8, () => 0.4), [{ a: d0 - c.DAY, b: at(15, 18) }], lim);
+  if (r.v !== 1 || !r.win || r.win[0] !== at(15, 18) || r.warn !== true) fail('a warning until 3:18 pm should leave the evening, from 3:18 pm', r);
+  r = c.tripDay(st, d0, day(() => 8, () => 1.5), [], lim);
+  if (r.v !== 0 || !r.over.wave) fail('waves over the limit all day should mean stay in', r);
+  r = c.tripDay(st, d0, day(() => 13, () => 0.4), [], lim);
+  if (r.v !== 1 || r.win || !r.near) fail('wind near the limit all day should mean with care', r);
+  r = c.tripDay(st, d0, day(hh => (hh >= 11 ? 22 : 8), () => 0.4), [], lim);
+  if (r.v !== 1 || !r.win || c.qParts(r.win[1]).hh !== 10 || !r.over.wind) fail('wind over the limit from 11 am should leave the morning', r);
+  r = c.tripDay(st, d0, day(() => 8, () => 0.4, () => 25), [], lim);
+  if (r.v !== 0 || !r.over.wind) fail('gusts over 1.4 × the wind limit all day should mean stay in', r);
+  r = c.tripDay(st, d0, { t: [], wind: [], gust: [], dir: [], wave: [] }, [], lim);
+  if (r.v !== null) fail('no forecast should give no verdict', r);
+  r = c.tripDay(st, d0, day(() => 8, () => 0.4), [], lim, at(21, 0));
+  if (!r.done) fail('after the evening the day should be over', r);
+  console.log('days to go out: verdict rules hold');
+}

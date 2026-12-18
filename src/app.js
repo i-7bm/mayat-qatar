@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.16.1';
+const VERSION = '1.17';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -49,7 +49,16 @@ const STR = {
     fpSort: ['ترتيب النشرة', 'الأرخص', 'الأغلى'], fpWas: 'كان {p}',
     mwOn: 'تحذير بحري', mwNone: 'ما في تحذير بحري اليوم', mwUnknown: 'ما قدرنا نتأكد من التحذير البحري', mwChecking: 'نتأكد من التحذير البحري…',
     mwUntil: 'إلى {t}', mwStarts: 'يبدأ {t}', mwWaves: 'الموج {a}–{b} قدم',
-    mwWind: 'الرياح {a}–{b} {u}', mwWind1: 'الرياح {a} {u}', mwWindTo: 'الرياح تصل {g} {u}', mwReach: '، تصل {g}', mwWindFc: 'سرعة الرياح من توقعات الطقس في {p} خلال وقت التحذير', fpBad: 'السعر غلط في النشرة',
+    mwWind: 'الرياح {a}–{b} {u}', mwWind1: 'الرياح {a} {u}', mwWindTo: 'الرياح تصل {g} {u}', mwReach: '، تصل {g}', mwWindFc: 'سرعة الرياح من توقعات الطقس في {p} خلال وقت التحذير',
+    tripTitle: 'أيام الطلعة', tripSheet: 'أفضل أيام الطلعة', tripV: ['لا تطلع', 'بحذر', 'زين للطلعة'], tripDone: 'خلص وقت اليوم', tripNoFc: 'ما في توقعات',
+    tripFrom: 'بحذر · من {t}', tripUntil: 'بحذر · لين {t}', tripWarnL: 'تحذير بحري', tripWaveOver: 'الموج يوصل {v} قدم', tripWindOver: 'الهوا يوصل {v} {u}', tripGustOver: 'الهبات توصل {v} {u}', tripNear: 'قريب من حدودك',
+    tripWind: 'الهوا {d}{a}–{b} {u}', tripWind1: 'الهوا {d}{a} {u}', tripWave: 'الموج {a}–{b} قدم', tripWave1: 'الموج {a} قدم', tripBestT: 'أحسن وقت', tripBest: 'أحسن يوم',
+    tripBestDay: 'أحسن يوم: {d} · نشاط السمك {f}', tripNone: 'ما في يوم مناسب على حدودك هالأسبوع', tripNeedWx: 'يبي توقعات الطقس، تأكد من الاتصال', tripLims: 'حدودك',
+    tripLimWave: 'الموج', tripLimWind: 'الهوا', tripFt: 'قدم', tripDn: 'نزّل حد {k}', tripUp: 'زود حد {k}',
+    tripLimHint: 'حطها على حسب طرادك. اليوم يصير «زين» إذا ما في تحذير بحري، والموج والهوا تحت حدودك من قبل الشروق بساعتين لين بعد الغروب بساعتين. الهبات تنقبل لين مرة ونص حد الهوا تقريباً.',
+    tripHours: 'ساعة بساعة', tripTimeH: 'الوقت', tripWaterH: 'الماية', tripApprox: 'تقريبي', tripToday: 'اليوم', tripTomorrow: 'باجر',
+    tripAlStale: 'التحذيرات ما تحدثت من فترة ({a})، فتأكد من الأرصاد قبل لا تطلع.',
+    tripNote: 'الهوا والموج من توقعات Open-Meteo للمنطقة، وأدقها لأول 3 أيام. التحذيرات من الأرصاد الجوية. للاسترشاد فقط وليست للملاحة.', fpBad: 'السعر غلط في النشرة',
     fcTitle: 'حاسبة السمك', fcHint: 'اضغط + جنب أي سمكة تحت عشان تضيفها، وبعدين حط كم كيلو.', fcTotal: 'المجموع', fcNote: 'حسب أعلى سعر مسموح في النشرة.',
     fcClear: 'امسح الكل', fcAdd: 'أضف {n} للحاسبة', fcAdded: '{n} · {k} كيلو', fcKg: 'كيلو', fcNoPrice: 'ما له سعر في النشرة', fcLess: 'نص كيلو أقل',
     fcMore: 'نص كيلو زيادة', fcDel: 'شيل {n}', fcQr: '{p} ر.ق', fcKgOf: 'كم كيلو {n}', fcSee: 'شوف الحاسبة',
@@ -127,7 +136,16 @@ const STR = {
     fpSort: ['Bulletin order', 'Cheapest', 'Dearest'], fpWas: 'was {p}',
     mwOn: 'Marine warning', mwNone: 'No marine warning today', mwUnknown: "Couldn't check for a marine warning", mwChecking: 'Checking for a marine warning…',
     mwUntil: 'until {t}', mwStarts: 'starts {t}', mwWaves: 'seas {a}–{b} ft',
-    mwWind: 'wind {a}–{b} {u}', mwWind1: 'wind {a} {u}', mwWindTo: 'wind reaching {g} {u}', mwReach: ', reaching {g}', mwWindFc: 'Wind speed from the weather forecast at {p} for the warning period', fpBad: 'Wrong price in the bulletin',
+    mwWind: 'wind {a}–{b} {u}', mwWind1: 'wind {a} {u}', mwWindTo: 'wind reaching {g} {u}', mwReach: ', reaching {g}', mwWindFc: 'Wind speed from the weather forecast at {p} for the warning period',
+    tripTitle: 'Days to go out', tripSheet: 'Best days to go out', tripV: ['Stay in', 'With care', 'Good to go'], tripDone: 'Day is over', tripNoFc: 'No forecast',
+    tripFrom: 'With care · from {t}', tripUntil: 'With care · until {t}', tripWarnL: 'Marine warning', tripWaveOver: 'seas up to {v} ft', tripWindOver: 'wind up to {v} {u}', tripGustOver: 'gusts up to {v} {u}', tripNear: 'close to your limits',
+    tripWind: 'wind {d}{a}–{b} {u}', tripWind1: 'wind {d}{a} {u}', tripWave: 'seas {a}–{b} ft', tripWave1: 'seas {a} ft', tripBestT: 'best time', tripBest: 'Best day',
+    tripBestDay: 'Best day: {d} · fish activity {f}', tripNone: 'No day this week within your limits', tripNeedWx: 'Needs the weather forecast; check your connection', tripLims: 'Your limits',
+    tripLimWave: 'Seas', tripLimWind: 'Wind', tripFt: 'ft', tripDn: 'Lower the {k} limit', tripUp: 'Raise the {k} limit',
+    tripLimHint: 'Set them for your boat. A day is good when there is no marine warning and the seas and wind stay under your limits from two hours before sunrise to two hours after sunset. Gusts may reach about one and a half times the wind limit.',
+    tripHours: 'Hour by hour', tripTimeH: 'Time', tripWaterH: 'Tide', tripApprox: 'rough', tripToday: 'Today', tripTomorrow: 'Tomorrow',
+    tripAlStale: 'The warnings have not updated for a while ({a}); check with the Meteorology Department before you go.',
+    tripNote: 'Wind and seas come from the Open-Meteo forecast for the area, best for the first 3 days. Warnings come from the Meteorology Department. A guide only, not for navigation.', fpBad: 'Wrong price in the bulletin',
     fcTitle: 'Fish calculator', fcHint: 'Tap + next to any fish below to add it, then set the kilos.', fcTotal: 'Total', fcNote: 'At the highest price the bulletin allows.',
     fcClear: 'Clear all', fcAdd: 'Add {n} to the calculator', fcAdded: '{n} · {k} kg', fcKg: 'kg', fcNoPrice: 'No price in the bulletin', fcLess: 'Half a kilo less',
     fcMore: 'Half a kilo more', fcDel: 'Remove {n}', fcQr: 'QR {p}', fcKgOf: 'Kilos of {n}', fcSee: 'See the calculator',
@@ -178,7 +196,7 @@ const HMONTHS = {
 };
 
 /* ================= settings ================= */
-const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0, prayGps: false, cart: [],
+const DEF = { tab: 'today', station: 'doha', lang: 'ar', theme: 'auto', big: false, h12: false, wind: 'kn', hadj: 0, tool: 'pos', tday: 0, prayGps: false, cart: [], trip: { wave: 3, wind: 15 },
   troll: { tab: 'spoon', depthUnit: 'm', rods: null } };
 function loadS() {
   let s = null;
@@ -194,6 +212,8 @@ function loadS() {
   o.tday = 0;
   if (!['pos', 'conv', 'marks', 'troll', 'knots', 'prices'].includes(o.tool)) o.tool = 'pos';
   if (!o.troll || typeof o.troll !== 'object') o.troll = Object.assign({}, DEF.troll);
+  const tp = o.trip && typeof o.trip === 'object' ? o.trip : {};
+  o.trip = { wave: Number.isInteger(tp.wave) && tp.wave >= 1 && tp.wave <= 12 ? tp.wave : 3, wind: Number.isInteger(tp.wind) && tp.wind >= 5 && tp.wind <= 40 ? tp.wind : 15 };
   o.cart = Array.isArray(o.cart) ? o.cart.filter(x => x && typeof x.en === 'string' && Number.isFinite(x.kg) && x.kg > 0).slice(0, 60) : [];
   return o;
 }
@@ -259,6 +279,11 @@ const I = {
   plusSm: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   xSm: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   calcSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>',
+  boatSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15.5h18l-2.6 4.5H5.6z"/><path d="M12 3v12.5"/><path d="M12 4.5l6.5 9H12"/><path d="M12 7.5l-4.5 6H12"/></svg>',
+  tpGo: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  tpCare: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 6v8"/><path d="M12 18.5h.01"/></svg>',
+  tpNo: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
+  tpNa: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M7 12h10"/></svg>',
   warnSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
   checkSm: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.5 2.8 2.7L16.5 9.5"/></svg>',
   fish: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12c2.4-3.5 6-5 9.4-4.4 2.6.5 4.5 2.2 5.6 4.4-1.1 2.2-3 3.9-5.6 4.4C12 17 8.4 15.5 6 12z"/><path d="M6 12 2.5 8.5v7L6 12z"/><circle cx="16.4" cy="11" r=".6" fill="currentColor"/></svg>',
@@ -787,6 +812,7 @@ function vToday() {
       <section class="tile wind" id="tile-wind"><div class="tl">${I.windSm}<span>${esc(t('windTile'))}</span></div><b class="tv" data-w="spd">–</b><div class="tico" data-w="rose">${roseSvg(null)}</div><div class="tc" data-w="dir">${esc(t('wxLoading'))}</div></section>
     </div>
     ${faCard(st, now, d0)}
+    ${tripCard(st)}
     ${wmCards(st, now, d0)}
     <p class="foot">${esc(t('disclaimer'))}</p>`;
   }
@@ -843,8 +869,125 @@ function vToday() {
     ${st.note ? `<p class="note small" style="margin:10px 0 0">${esc(t(st.note))}</p>` : ''}
   </section>
   ${faCard(st, now, d0)}
+  ${tripCard(st)}
   ${wmCards(st, now, d0)}
   <p class="foot">${esc(t('disclaimer'))} ${esc(t('worksOffline'))}</p>`;
+}
+// days to go out (H asked, v1.17): the coming week from the chosen port's forecast, the official marine warnings and the
+// user's limits (tripDay in core.js), with the fishing and the tide of each day
+const FT_PER_M = 3.28084, ftR = m => Math.round(m * FT_PER_M);
+function tripInput(st) {
+  let d = wxMem[st.id] || null;
+  if (!d) { try { d = JSON.parse(localStorage.getItem(WX_KEY + st.id) || 'null'); } catch (e) { d = null; } }
+  if (!d || !d.f || !d.f.hourly || !d.f.hourly.time) return null;
+  const h = d.f.hourly, wv = new Map(), mh = d.m && d.m.hourly;
+  if (mh && mh.wave_height) mh.time.forEach((x, i) => wv.set(x, mh.wave_height[i]));
+  return { at: d.at, hourly: { t: h.time.map(x => Date.parse(x + ':00+03:00')), wind: h.wind_speed_10m || [], gust: h.wind_gusts_10m || null, dir: h.wind_direction_10m || null, wave: h.time.map(x => wv.has(x) ? wv.get(x) : null) } };
+}
+function tripWeek(st) {
+  const inp = tripInput(st), c = cachedData('marine.json'), now = Date.now(), d0 = qMidnight(now);
+  const al = c ? (c.d.alerts || []).filter(a => a.marine).map(a => ({ a: Date.parse(a.onset || a.sent), b: a.expires ? Date.parse(a.expires) : Infinity, w: a.waves })) : [];
+  const lim = { wind: S.trip.wind, wave: S.trip.wave / FT_PER_M }, days = [];
+  for (let k = 0; k < 7; k++) {
+    const dd = d0 + k * DAY;
+    days.push({ k, d0: dd, fa: fishActivity(st, dd, true), al: al.filter(x => x.a < dd + DAY && x.b > dd),
+      r: inp ? tripDay(st, dd, inp.hourly, al, lim, k ? null : now) : { v: null, hrs: [], done: false } });
+  }
+  const pick = v => days.filter(x => x.r.v === v).sort((p, q) => q.fa.score - p.fa.score)[0];
+  return { days, best: pick(2) || pick(1) || null, inp, stale: !c || now - Date.parse(c.d.fetched) > 12 * HOUR, c };
+}
+const tripCls = r => r.done ? 'done' : r.v == null ? 'na' : ['no', 'care', 'go'][r.v];
+const tripVTxt = r => r.done ? t('tripDone') : r.v == null ? t('tripNoFc') : t('tripV')[r.v];
+function tripDayNm(x, short) {
+  if (x.k < 2) return t(x.k ? 'tripTomorrow' : 'tripToday');
+  const w = WEEKDAYS[S.lang][qParts(x.d0 + 12 * HOUR).wd];
+  return short && S.lang === 'ar' ? w.replace(/^ال/, '') : w;
+}
+function tripCard(st) {
+  const w = tripWeek(st), ico = { go: I.tpGo, care: I.tpCare, no: I.tpNo, na: I.tpNa, done: I.tpNa };
+  const cells = w.days.map(x => `<span class="tp-c ${tripCls(x.r)}${w.best === x ? ' best' : ''}"><small>${esc(tripDayNm(x, true))}</small><i>${ico[tripCls(x.r)]}</i></span>`).join('');
+  const lv = w.best ? t('faLv')[w.best.fa.level] : '';
+  const sum = !w.inp ? t('tripNeedWx') : w.best ? t('tripBestDay', { d: tripDayNm(w.best), f: S.lang === 'en' ? lv.toLowerCase() : lv }) : t('tripNone');
+  const aria = `${t('tripTitle')}: ${w.days.map(x => `${tripDayNm(x)} ${tripVTxt(x.r)}`).join(S.lang === 'ar' ? '، ' : ', ')}. ${sum}`;
+  return `<button type="button" class="card fa tp" id="trip" data-act="trip" aria-label="${esc(aria)}">
+    <span class="fa-top"><span class="ct2">${I.boatSm}<span>${esc(t('tripTitle'))}</span></span></span>
+    <span class="tp-row" aria-hidden="true">${cells}</span>
+    <span class="tp-sum">${esc(sum)}</span>
+    <span class="more">${esc(t('faMore'))}</span>
+  </button>`;
+}
+function tripRefresh() {
+  const el = $('trip');
+  if (!el || S.tab !== 'today') return;
+  const had = document.activeElement === el;
+  el.outerHTML = tripCard(station());
+  if (had) $('trip').focus({ preventScroll: true });
+}
+// the fishing period worth naming: majors before minors, at sunrise or sunset first, and only in hours fit to be out
+function tripBestTime(x) {
+  const fit = tm => !x.r.hrs.length || x.r.hrs.some(h => h.fit && Math.abs(h.t - tm) <= 30 * 60000);
+  const rank = p => (p.kind === 'maj' ? 0 : 2) + (p.sun ? 0 : 1);
+  return x.fa.periods.filter(p => fit(p.c)).sort((p, q) => rank(p) - rank(q) || p.a - q.a)[0] || null;
+}
+const tripArrow = d => `<svg class="tp-ar" viewBox="0 0 12 12" width="12" height="12" style="transform:rotate(${Math.round((d + 180) % 360)}deg)" aria-hidden="true"><path d="M6 1 9.5 10.5 6 8.5 2.5 10.5Z" fill="currentColor"/></svg>`;
+function tripDayCard(st, x, best) {
+  const r = x.r, cls = tripCls(r), u = windUnit();
+  let badge = esc(tripVTxt(r));
+  if (r.v === 1 && r.win) {
+    const first = r.hrs[0].t, last = r.hrs[r.hrs.length - 1].t;
+    badge = r.win[0] <= first ? esc(t('tripUntil', { t: fmtT(r.win[1]) })) : r.win[1] >= last ? esc(t('tripFrom', { t: fmtT(r.win[0]) })) : `${esc(t('tripV')[1])} · ${rangeHtml(r.win[0], r.win[1])}`;
+  }
+  const why = [];
+  if (r.warn) { const a = x.al.find(y => y.w); why.push(t('tripWarnL') + (a ? ' · ' + t('mwWaves', { a: a.w[0], b: a.w[1] }) : '')); }
+  if (!r.warn && r.over && r.over.wave && r.wave) why.push(t('tripWaveOver', { v: ftR(r.wave[1]) }));
+  if (!r.warn && r.over && r.over.wind) why.push(r.wind[1] > S.trip.wind ? t('tripWindOver', { v: windVal(r.wind[1]), u }) : t('tripGustOver', { v: windVal(r.gust), u }));
+  if (!why.length && r.v === 1 && r.near) why.push(t('tripNear'));
+  const lines = [];
+  if (why.length && !r.done) lines.push(`<p class="tp-l why">${I.warnSm}<span>${esc(why.join(' · '))}</span></p>`);
+  if (r.wind && !r.done) {
+    const a = windVal(r.wind[0]), b = windVal(r.wind[1]), dn = r.dir != null ? dirName(r.dir) + ' ' : '', parts = [a === b ? t('tripWind1', { d: dn, a: b, u }) : t('tripWind', { d: dn, a, b, u })];
+    if (r.gust != null && windVal(r.gust) > b) parts.push(`${t('gust')} ${windVal(r.gust)}`);
+    if (r.wave) parts.push(ftR(r.wave[0]) === ftR(r.wave[1]) ? t('tripWave1', { a: ftR(r.wave[1]) }) : t('tripWave', { a: ftR(r.wave[0]), b: ftR(r.wave[1]) }));
+    lines.push(`<p class="tp-l">${I.windSm}<span>${esc(parts.join(' · '))}</span></p>`);
+  }
+  const hf = hamlFasad(hijriOfMs(x.d0 + 12 * HOUR).d), cs = st.k ? Math.round(currentStrength(st, x.d0) * 100) : null;
+  const ev = st.k ? dayExtremes(st, x.d0) : [];
+  lines.push(`<p class="tp-l">${I.waveSm}<span>${esc(`${t(hf.kind)} · ${t('dayOf', { d: hf.day, n: hf.len })}${cs != null ? ` · ${t('curStr')} ${t('pctV', { p: cs })}` : ''}`)}${ev.length ? '<br>' + ev.map(e => `<span class="tp-ev ${e.type}">${esc(t(e.type === 'H' ? 'high' : 'low'))} <bdi>${esc(fmtT(e.t))}</bdi></span>`).join(' · ') : ''}</span></p>`);
+  const bp = r.done ? null : tripBestTime(x);
+  lines.push(`<p class="tp-l">${I.fish}<span>${esc(`${t('fish')} ${t('faLv')[x.fa.level]}`)}${bp ? ` · ${esc(t('tripBestT'))} ${rangeHtml(bp.a, bp.b)}` : ''}</span></p>`);
+  const rows = r.hrs.map(h => {
+    const up = st.k ? tideAt(st, h.t + 300000) > tideAt(st, h.t - 300000) : null;
+    return `<tr${h.fit ? '' : ' class="bad"'}><td>${h.warn ? I.warnSm : ''}<bdi>${esc(fmtT(h.t))}</bdi></td><td>${h.d != null ? tripArrow(h.d) : ''}<span class="ltr">${windVal(h.w)}</span></td><td><span class="ltr">${h.g != null ? windVal(h.g) : '–'}</span></td><td><span class="ltr">${h.v != null ? ftR(h.v) : '–'}</span></td><td>${up == null ? '' : esc(t(up ? 'sajiW' : 'thabarW'))}</td></tr>`;
+  }).join('');
+  const tbl = rows ? `<details class="tp-hrs"><summary>${esc(t('tripHours'))}</summary><table><thead><tr><th>${esc(t('tripTimeH'))}</th><th>${esc(t('windTile'))} <small>${esc(u)}</small></th><th>${esc(t('gust'))}</th><th>${esc(t('tripLimWave'))} <small>${esc(t('tripFt'))}</small></th><th>${esc(t('tripWaterH'))}</th></tr></thead><tbody>${rows}</tbody></table></details>` : '';
+  return `<section class="tp-day ${cls}${best ? ' best' : ''}" aria-label="${esc(`${tripDayNm(x)} ${dateLbl(x.d0)}`)}">
+    <div class="tp-dh"><span class="tp-dn"><b>${esc(tripDayNm(x))}</b> <small>${esc(dateLbl(x.d0))}${x.k >= 3 ? ` · ${esc(t('tripApprox'))}` : ''}</small>${best ? `<em class="tp-best">${esc(t('tripBest'))}</em>` : ''}</span><span class="tp-b ${cls}">${badge}</span></div>
+    ${lines.join('')}${tbl}
+  </section>`;
+}
+function openTrip(focusSel) {
+  const st = station(), w = tripWeek(st), box = $('sheet-box'), keep = focusSel ? [$('sheet').scrollTop, box.scrollTop] : null;
+  const lim = (k, val, unit) => `<div class="tp-lim"><span>${esc(t(k === 'wave' ? 'tripLimWave' : 'tripLimWind'))}</span>
+    <button type="button" class="tp-st" data-trip="${k}" data-d="-1" aria-label="${esc(t('tripDn', { k: t(k === 'wave' ? 'tripLimWave' : 'tripLimWind') }))}">−</button>
+    <b class="ltr">${val}</b><small>${esc(unit)}</small>
+    <button type="button" class="tp-st" data-trip="${k}" data-d="1" aria-label="${esc(t('tripUp', { k: t(k === 'wave' ? 'tripLimWave' : 'tripLimWind') }))}">+</button></div>`;
+  box.innerHTML = `
+    <div class="fa-head" id="tp-sheet"><h2 id="sheet-title">${esc(t('tripSheet'))}</h2><span class="small muted">${esc(sName(st))}</span></div>
+    <div class="tp-lims"><span class="tp-lt">${esc(t('tripLims'))}</span>${lim('wave', S.trip.wave, t('tripFt'))}${lim('wind', windVal(S.trip.wind), windUnit())}<p class="small muted">${esc(t('tripLimHint'))}</p></div>
+    ${w.stale ? `<p class="small tp-stale">${esc(t('tripAlStale', { a: w.c ? ago(w.c.d.fetched) : '–' }))}</p>` : ''}
+    ${w.inp ? '' : `<p class="small muted">${esc(t('tripNeedWx'))}</p>`}
+    ${w.days.map(x => tripDayCard(st, x, w.best === x)).join('')}
+    <p class="small muted" style="margin:12px 0 0">${esc(t('tripNote'))}</p>
+    <button type="button" class="btn" data-act="close" style="width:100%;margin-top:12px">${esc(t('close'))}</button>`;
+  $('sheet').hidden = false;
+  if (keep) { $('sheet').scrollTop = keep[0]; box.scrollTop = keep[1]; }
+  const f = focusSel && focusSel !== true ? box.querySelector(focusSel) : null;
+  if (f) { f.focus({ preventScroll: true }); return; }
+  if (focusSel === true && !box.contains(document.activeElement)) return;
+  box.querySelector('[data-act="close"]').focus({ preventScroll: true });
+  // the week needs a fresh forecast: fetch one when the phone's copy is missing or over 3 hours old, then fill the sheet again
+  if (!focusSel && (!w.inp || Date.now() - w.inp.at > 3 * HOUR))
+    getWx(st, !!w.inp).then(() => { if (!$('sheet').hidden && $('tp-sheet') && S.station === st.id) openTrip(true); tripRefresh(); }).catch(() => {});
 }
 // two cards under the curve: the weather now (filled in by todayWx) and the moon (computed here, works offline)
 function wmCards(st, now, d0) {
@@ -903,6 +1046,7 @@ function todayWx(d) {
     const vals = mh && mh.wave_height ? mh.time.map((tm, i) => tm.startsWith(day) ? mh.wave_height[i] : null).filter(v => v != null) : [];
     wv.textContent = vals.length ? t('wavesFromTo', { a: Math.min(...vals).toFixed(1), b: Math.max(...vals).toFixed(1) }) : '–';
   }
+  tripRefresh();
 }
 
 /* ================= Tides ================= */
@@ -1289,6 +1433,7 @@ async function todayMarine() {
   const c = await getData('marine.json', 20);
   const el = $('mw');
   if (el && S.tab === 'today') el.outerHTML = marineStrip(c);
+  tripRefresh();
 }
 // wind speed for a warning (H asked, v1.15): the warning's own figures when it gives them; otherwise, for a warning
 // about wind, the chosen port's forecast over the warning's hours (the Met Department's text often only says «fresh to strong»)
@@ -1918,6 +2063,12 @@ $('sheet').addEventListener('click', e => {
     else if (pid !== S.station) { S.station = pid; saveS(); renderPorts(); render(); }
     return;
   }
+  if (b.dataset.trip) {
+    const k = b.dataset.trip, dv = +b.dataset.d, lo = k === 'wave' ? 1 : 5, hi = k === 'wave' ? 12 : 40;
+    S.trip[k] = Math.min(hi, Math.max(lo, S.trip[k] + dv));
+    saveS(); openTrip(`[data-trip="${k}"][data-d="${dv}"]`); tripRefresh();
+    return;
+  }
   if (b.dataset.mcal) { mcalOff += +b.dataset.mcal; openMoonCal(`[data-mcal="${b.dataset.mcal}"]`); return; }
   if (b.dataset.mday) {
     S.tday = Math.round((+b.dataset.mday - qMidnight(Date.now())) / DAY); S.tab = 'tides'; saveS();
@@ -1985,6 +2136,7 @@ $('view').addEventListener('click', e => {
   else if (act === 'moon-cal') { mcalOff = 0; sheetReturn = b; openMoonCal(); }
   else if (act === 'fish') { sheetReturn = b; openFishAct(); }
   else if (act === 'marine') { sheetReturn = b; openMarine(); }
+  else if (act === 'trip') { sheetReturn = b; openTrip(); }
   else if (act === 'go-wx') { S.tab = 'weather'; saveS(); applyChrome(); render(); window.scrollTo(0, 0); }
   else if (act === 'knot-back') {
     const id = knotSel; knotSel = null; render();
