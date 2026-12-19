@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.17.1';
+const VERSION = '1.17.2';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,7 +56,7 @@ const STR = {
     tripBestDay: 'أحسن يوم: {d} · نشاط السمك {f}', tripNone: 'ما في يوم مناسب على حدودك هالأسبوع', tripNeedWx: 'يبي توقعات الطقس، تأكد من الاتصال', tripLims: 'حدودك',
     tripLimWave: 'الموج', tripLimWind: 'الهوا', tripFt: 'قدم', tripDn: 'نزّل حد {k}', tripUp: 'زود حد {k}',
     tripLimHint: 'حطها على حسب طرادك. اليوم يصير «زين» إذا ما في تحذير بحري، والموج والهوا تحت حدودك من قبل الشروق بساعتين لين بعد الغروب بساعتين. الهبات تنقبل لين مرة ونص حد الهوا تقريباً.',
-    tripHours: 'ساعة بساعة', tripTimeH: 'الوقت', tripWaterH: 'الماية', tripApprox: 'تقريبي', tripToday: 'اليوم', tripTomorrow: 'باجر',
+    tripHours: 'ساعة بساعة', tripTimeH: 'الوقت', tripWaterH: 'الماية', tripApprox: 'تقريبي', tripToday: 'اليوم',
     tripAlStale: 'التحذيرات ما تحدثت من فترة ({a})، فتأكد من الأرصاد قبل لا تطلع.',
     tripNote: 'الهوا والموج من توقعات Open-Meteo للمنطقة، وأدقها لأول 3 أيام. التحذيرات من الأرصاد الجوية. للاسترشاد فقط وليست للملاحة.', fpBad: 'السعر غلط في النشرة',
     fcTitle: 'حاسبة السمك', fcHint: 'اضغط + جنب أي سمكة تحت عشان تضيفها، وبعدين حط كم كيلو.', fcTotal: 'المجموع', fcNote: 'حسب أعلى سعر مسموح في النشرة.',
@@ -143,7 +143,7 @@ const STR = {
     tripBestDay: 'Best day: {d} · fish activity {f}', tripNone: 'No day this week within your limits', tripNeedWx: 'Needs the weather forecast; check your connection', tripLims: 'Your limits',
     tripLimWave: 'Seas', tripLimWind: 'Wind', tripFt: 'ft', tripDn: 'Lower the {k} limit', tripUp: 'Raise the {k} limit',
     tripLimHint: 'Set them for your boat. A day is good when there is no marine warning and the seas and wind stay under your limits from two hours before sunrise to two hours after sunset. Gusts may reach about one and a half times the wind limit.',
-    tripHours: 'Hour by hour', tripTimeH: 'Time', tripWaterH: 'Tide', tripApprox: 'rough', tripToday: 'Today', tripTomorrow: 'Tomorrow',
+    tripHours: 'Hour by hour', tripTimeH: 'Time', tripWaterH: 'Tide', tripApprox: 'rough', tripToday: 'Today',
     tripAlStale: 'The warnings have not updated for a while ({a}); check with the Meteorology Department before you go.',
     tripNote: 'Wind and seas come from the Open-Meteo forecast for the area, best for the first 3 days. Warnings come from the Meteorology Department. A guide only, not for navigation.', fpBad: 'Wrong price in the bulletin',
     fcTitle: 'Fish calculator', fcHint: 'Tap + next to any fish below to add it, then set the kilos.', fcTotal: 'Total', fcNote: 'At the highest price the bulletin allows.',
@@ -909,8 +909,9 @@ function tripWeek(st) {
 }
 const tripCls = r => r.done ? 'done' : r.v == null ? 'na' : ['no', 'care', 'go'][r.v];
 const tripVTxt = r => r.done ? t('tripDone') : r.v == null ? t('tripNoFc') : t('tripV')[r.v];
+// «اليوم», then the weekday's own name: H asked for no «باجر» (v1.17.2)
 function tripDayNm(x, short) {
-  if (x.k === 0 || (x.k === 1 && !(short && S.lang === 'en'))) return t(x.k ? 'tripTomorrow' : 'tripToday');   // "Tomorrow" is too wide for a day cell
+  if (x.k === 0) return t('tripToday');
   const w = WEEKDAYS[S.lang][qParts(x.d0 + 12 * HOUR).wd];
   return short && S.lang === 'ar' ? w.replace(/^ال/, '') : w;
 }
