@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/qa-caa-ar/rss-style.xsl"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <atom:link rel="hub" href="//alert-hub.appspot.com" />
+    <atom:link rel="self" href="https://cap-sources.s3.amazonaws.com/qa-caa-ar/rss.xml" type="application/rss+xml" />
+    <title>أحدث التنبيهات من  الهيئة العامة للطيران المدني</title>
+    <link>https://cap-sources.s3.amazonaws.com/qa-caa-ar/rss.xml</link>
+    <description>أحدث التنبيهات من   الهيئة العامة للطيران المدني</description>
+    <language>en</language>
+    <copyright>public domain</copyright>
+    <pubDate>Thu, 17 Dec 2026 11:21:32 +0000</pubDate>
+    <lastBuildDate>Thu, 17 Dec 2026 11:21:32 +0000</lastBuildDate>
+    <docs>http://blogs.law.harvard.edu/tech/rss</docs>
+    <image>
+      <title>أحدث التنبيهات من  الهيئة العامة للطيران المدني</title>
+      <url>https://alert-hub.s3.amazonaws.com/images/qa-caa-ar.png</url>
+      <link>https://cap-sources.s3.amazonaws.com/qa-caa-ar/rss.xml</link>
+    </image>
+    <item>
+      <title>رياح شمالية غربية من نشطة إلى قوية السرعة</title>
+      <link>https://cap-sources.s3.amazonaws.com/qa-caa-ar/2026-12-17-11-21-21.xml</link>
+      <description>رياح شمالية غربية من نشطة إلى قوية السرعة تتسبب في إثارة الغبار وتدني في مدى الرؤية الأفقية على بعض المناطق، مع تحذير داخل البحر حيث يتراوح ارتفاع الموج ما بين 7- 113قدم احيانا</description>
+      <author>QMD (QMD)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.634.0.2026.12.17.11.21.21</guid>
+      <pubDate>Thu, 17 Dec 2026 11:21:21 +0000</pubDate>
+    </item>
+    <item>
+      <title>تحذير من الضباب الكثيف</title>
+      <link>https://cap-sources.s3.amazonaws.com/qa-caa-ar/2026-12-14-20-48-56.xml</link>
+      <description>يتوقع تشكل ضباب كثيف على بعض مناطق البلاد، مما يؤدي إلى انخفاض مدى الرؤية الأفقية بشكل ملحوظ.</description>
+      <author>QMD (QMD)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.634.0.2026.12.14.20.48.56</guid>
+      <pubDate>Mon, 14 Dec 2026 20:48:56 +0000</pubDate>
+    </item>
+    <item>
+      <title>رياح شمالية غربية من نشطة إلى قوية السرعة</title>
+      <link>https://cap-sources.s3.amazonaws.com/qa-caa-ar/2026-12-09-04-53-42.xml</link>
+      <description>رياح شمالية غربية من نشطة إلى قوية السرعة تتسبب في إثارة الغبار وتدني في مدى الرؤية الأفقية على بعض المناطق، مع تحذير داخل البحر حيث يتراوح ارتفاع الموج ما بين 8- 113قدم احيانا</description>
+      <author>QMD (QMD)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.634.0.2026.12.9.4.53.42</guid>
+      <pubDate>Wed, 09 Dec 2026 04:53:42 +0000</pubDate>
+    </item>
+    <item>
+      <title>رياح شمالية غربية من نشطة إلى قوية السرعة</title>
+      <link>https://cap-sources.s3.amazonaws.com/qa-caa-ar/2026-12-03-06-17-52.xml</link>
+      <description>رياح شمالية غربية من نشطة إلى قوية السرعة تتسبب في إثارة الغبار وتدني في مدى الرؤية الأفقية على بعض المناطق، مع تحذير داخل البحر حيث يتراوح ارتفاع الموج ما بين 11- 17قدم احيانا</description>
+      <author>QMD (QMD)</author>
+      <category>Met</category>
+      <guid>urn:oid:2.49.0.1.634.0.2026.12.3.6.17.52</guid>
+      <pubDate>Thu, 03 Dec 2026 06:17:52 +0000</pubDate>
+    </item>
+  </channel>
+</rss>
