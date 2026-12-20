@@ -19,6 +19,13 @@ assert fish2["prev"]["kg"]["Big Safi Gazel"] == 95.0 and fish2["prev"]["date"] =
 fish3 = fs.fish_prices(fish2)
 assert fish3["prev"] == fish2["prev"] and fish3["since"] == fish2["since"]
 
+class FixedNow(fs.datetime):   # the warning fixtures are of 17 Dec 2026, so the tests read them on 18 Dec
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026, 12, 18, 6, 0, tzinfo=tz or fs.timezone.utc)
+
+
+real_datetime, fs.datetime = fs.datetime, FixedNow
 w = fs.warnings(None)
 ids = [x["id"] for x in w["alerts"]]
 assert ids == ["QA-2026-12-17-1"], ids          # the fog alert is long over
@@ -35,6 +42,7 @@ fs.get = lambda url, raw_dir=None, name=None, tries=3: docs["rss"] if url in fs.
 w2 = fs.warnings(None)
 assert len(w2["alerts"]) == 1 and set(w2["alerts"][0]) >= {"ar", "en"} and w2["alerts"][0]["waves"] == [7, 13], w2
 assert w2["alerts"][0]["ar"]["d"].endswith("ما بين 7 إلى 13 قدم احيانا") and "113" in w2["alerts"][0]["ar"]["d_orig"], w2["alerts"][0]["ar"]
+fs.datetime = real_datetime
 # a figure far out of line (as on 17 Dec 2026: COFFER Big 2200.00 QR) is flagged, not changed
 page = {u: open(os.path.join(FIX, f), encoding="utf-8").read().replace("29.00", "2900.00") for u, f in (("ar", "moci_ar.html"), ("en", "moci_en.html"))}
 fs.get = lambda url, raw_dir=None, name=None, tries=3: page["ar" if url == fs.MOCI["ar"] else "en"]

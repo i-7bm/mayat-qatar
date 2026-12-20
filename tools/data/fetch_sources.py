@@ -341,23 +341,7 @@ def main():
     if probe:
         for k, u in PROBE_EXTRA.items():
             get(u, raw, f"{k}.html", tries=1)
-    cors_check(raw)
     print(json.dumps(report))
-
-
-def cors_check(raw):
-    # can a phone read the warning feeds itself? Record what the feeds answer a browser's cross-origin GET
-    out = {}
-    for lang, url in CAP_RSS.items():
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Origin": "https://i-7bm.github.io"})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                out[lang] = {"status": r.status, **{k: v for k, v in r.headers.items() if k.lower().startswith(("access-control", "vary", "cache-control", "last-modified", "etag", "age", "x-cache"))}}
-        except Exception as e:  # noqa: BLE001 - a probe: record whatever went wrong
-            out[lang] = {"error": repr(e)}
-    os.makedirs(raw, exist_ok=True)
-    with open(os.path.join(raw, "cors.json"), "w", encoding="utf-8") as f:
-        json.dump(out, f, indent=1)
 
 
 if __name__ == "__main__":
