@@ -346,33 +346,24 @@ def main():
 
 
 def qweather_probe(raw):
-    # does the Met Department's own site carry warnings the CAP feed lacks (20 Dec 2026: the marine warning was
-    # extended to 24 Dec on X, not in the feed)? Keep its pages, scripts and response headers for a look
-    from urllib.parse import urljoin
+    # the Met Department's site times out from GitHub (20 Dec 2026); can the daily weather report be read from QNA?
     browser = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+    urls = {"rss_qatar_ar": "https://qna.org.qa/ar-QA/Pages/RSS-Feeds/Qatar", "rss_misc_ar": "https://qna.org.qa/ar-QA/Pages/RSS-Feeds/Miscellaneous-Local",
+            "rss_qatar_en": "https://qna.org.qa/en/Pages/RSS-Feeds/Qatar", "bulletins_ar": "https://qna.org.qa/ar-QA/newsbulletins",
+            "qweather_api": "https://www.qweather.gov.qa/api/warnings"}
     out = {}
     os.makedirs(raw, exist_ok=True)
-    for k, u in PROBE_EXTRA.items():
+    for k, u in urls.items():
         try:
             req = urllib.request.Request(u, headers={"User-Agent": browser, "Accept-Language": "ar,en;q=0.8", "Origin": "https://i-7bm.github.io"})
-            with urllib.request.urlopen(req, timeout=40) as r:
+            with urllib.request.urlopen(req, timeout=30) as r:
                 body, final, hdr = r.read(), r.geturl(), dict(r.headers)
-            out[k] = {"status": 200, "url": final, "headers": hdr, "js": []}
-            with open(os.path.join(raw, f"qw_{k}.html"), "wb") as f:
+            out[k] = {"status": 200, "url": final, "acao": hdr.get("Access-Control-Allow-Origin"), "type": hdr.get("Content-Type"), "len": len(body)}
+            with open(os.path.join(raw, f"probe_{k}.txt"), "wb") as f:
                 f.write(body)
-            for i, src in enumerate(re.findall(rb'<script[^>]*\ssrc="([^"]+)"', body)[:15]):
-                full = urljoin(final, src.decode("utf-8", "replace"))
-                try:
-                    with urllib.request.urlopen(urllib.request.Request(full, headers={"User-Agent": browser}), timeout=40) as r2:
-                        js = r2.read()
-                    with open(os.path.join(raw, f"qw_{k}_js{i}.js"), "wb") as f:
-                        f.write(js)
-                    out[k]["js"].append([full, len(js)])
-                except Exception as e:  # noqa: BLE001 - a probe: record whatever went wrong
-                    out[k]["js"].append([full, repr(e)])
-        except Exception as e:  # noqa: BLE001
-            out[k] = {"error": repr(e)}
-    with open(os.path.join(raw, "qweather.json"), "w", encoding="utf-8") as f:
+        except Exception as e:  # noqa: BLE001 - a probe: record whatever went wrong
+            out[k] = {"error": repr(e)[:300]}
+    with open(os.path.join(raw, "probe.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)
 
 
