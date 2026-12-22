@@ -341,6 +341,11 @@ def main():
     if probe:
         for k, u in PROBE_EXTRA.items():
             get(u, raw, f"{k}.html", tries=1)
+    for k, u in {"qna_bul_js": "https://qna.org.qa/custom_js/Normalbulletin.min.js", "qna_bul_en": "https://qna.org.qa/en/newsbulletins"}.items():
+        try:   # a look at how QNA lists its news bulletins, where the Met Department's daily report goes out
+            get(u, raw, f"probe_{k}.txt", tries=1)
+        except Exception as e:  # noqa: BLE001 - a probe
+            report[k] = repr(e)[:200]
     print(json.dumps(report))
 
 
