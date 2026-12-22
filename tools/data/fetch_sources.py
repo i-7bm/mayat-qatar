@@ -570,6 +570,10 @@ def main():
     raw = os.path.join(out_dir, "raw")
     os.makedirs(out_dir, exist_ok=True)
     report = {}
+    if os.path.isdir(raw):   # files left by one-off probes of other sources (Dec 2026)
+        for n in os.listdir(raw):
+            if n.startswith("probe") or n in ("cors.json", "qweather.json"):
+                os.remove(os.path.join(raw, n))
     for name, fn in (("fish_prices.json", fish_prices), ("marine.json", marine)):
         path = os.path.join(out_dir, name)
         old = load(path)
