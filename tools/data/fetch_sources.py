@@ -315,6 +315,247 @@ def fix_ar_waves(a):
         ar["d"] = d[:m.start()] + f"{w[0]} إلى {w[1]} قدم" + d[m.end():]
 
 
+# The Met Department's daily weather report (H asked, v1.19). On 20 Dec 2026 the Department extended its marine warning
+# to Thu 24 Dec on X and in its daily reports, but never in the CAP feed (last item 17 Dec), so the app showed none. The
+# report goes out twice a day (about 5:30-8 am and 4:30-6 pm Qatar time) through QNA, the state news agency, in Arabic
+# and English. qweather.gov.qa does not answer servers outside Qatar, and QNA's API sends no CORS header, so only this
+# job can read it (the phone reads the CAP feeds itself).
+QNA_API = "https://qna.org.qa/Umbraco/api/NewsBulletin/GetNormalNewsBulletin"
+BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+WARN_EN = re.compile(r"\bwarn(?:s|ed|ing)?\b", re.I)
+WARN_AR = re.compile(r"تحذر|حذرت|تحذير|يحذر|محذرة")
+QNA_SIZES = [30, 12, 6]   # bulletins per page: the site's own page asks for 6; a larger page means fewer calls
+QNA_EVERY = timedelta(minutes=25)   # read QNA at most this often, however often the job runs
+
+
+def plain(h):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h or ""))).replace("\u00a0", " ").strip()
+
+
+def qna_page(lang, day, page):
+    while True:
+        body = {"sections": ["General_Bulletins"], "categories": [], "page": page, "PageSize": QNA_SIZES[0],
+                "fromDate": f"{day.month}/{day.day}/{day.year}", "toDate": f"{day.month}/{day.day}/{day.year}", "language": lang, "userEmail": None}
+        req = urllib.request.Request(QNA_API, data=json.dumps(body).encode(), method="POST", headers={
+            "User-Agent": BROWSER, "Content-Type": "application/json", "Accept": "application/json", "Referer": "https://qna.org.qa/ar-QA/newsbulletins"})
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                d = json.loads(r.read().decode("utf-8", "replace"))
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 400 and page == 1 and len(QNA_SIZES) > 1:
+                QNA_SIZES.pop(0)   # that page size is refused: a smaller one (page numbers depend on it, so only on page 1)
+                continue
+            raise
+    res = d.get("result") or {}
+    return res.get("data") or [], (res.get("pagination") or {}).get("totalPages") or 1
+
+
+def is_report(it, lang):
+    """Whether a bulletin is the Met Department's daily weather report (not, say, Japan's weather agency)."""
+    t = plain(it.get("body"))[:600]
+    if lang == "ar":
+        return t.startswith("الدوحة") and "إدارة الأرصاد الجوية" in t and "على الساحل" in t
+    return t.startswith("Doha") and re.search(r"Department of Meteorology|Meteorology Department", t) is not None and "inshore" in t.lower()
+
+
+def pub_time(it):
+    return datetime.fromisoformat(it["publishDateTime"][:19]).replace(tzinfo=QATAR)   # QNA gives Qatar time
+
+
+def latest_report(lang, raw_dir=None, pages=None):
+    """The newest daily report, today's or yesterday's. Bulletins come newest first, so paging stops at the report
+    already known from the last run (kept in raw/). pages: a stand-in for qna_page in the tests."""
+    fetch, prev = pages or qna_page, None
+    path = os.path.join(raw_dir, f"qna_report_{lang}.json") if raw_dir else None
+    if path and os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                prev = json.load(f)
+        except (OSError, ValueError):
+            prev = None
+    now = datetime.now(QATAR)
+    if prev and now - pub_time(prev) > timedelta(hours=36):
+        prev = None
+    for back in (0, 1):
+        day, page, total = now - timedelta(days=back), 1, 1
+        while page <= min(total, 30):
+            items, total = fetch(lang, day, page)
+            for it in items:
+                if prev and it.get("publishDateTime", "")[:19] <= prev["publishDateTime"][:19]:
+                    return prev   # nothing newer than the report we have
+                if is_report(it, lang):
+                    if path:
+                        os.makedirs(raw_dir, exist_ok=True)
+                        with open(path, "w", encoding="utf-8") as f:
+                            json.dump({k: it.get(k) for k in ("id", "title", "body", "publishDateTime", "url")}, f, ensure_ascii=False)
+                    return it
+            page += 1
+    return prev
+
+
+def num_ar(t):
+    t = t.translate(DIGITS)
+    t = re.sub(r"قدمين(?:\s*اثنتين)?", "2 أقدام", t)
+    t = re.sub(r"قدم واحد(?:ة)?", "1 قدم", t)
+    return t
+
+
+def offshore_en(t, head, tail):
+    """The offshore half of one part of an English report, e.g. head 'Wind inshore', tail 'Sea state'."""
+    m = re.search(re.escape(head) + r"(.*?)(?:" + tail + r"|$)", t, re.S | re.I)
+    if not m:
+        return ""
+    part = m.group(1)
+    i = re.search(r"offshore", part, re.I)
+    return part[i.end():] if i else ""
+
+
+def offshore_ar(t, head, tail):
+    m = re.search(head + r"(.*?)(?:" + tail + r"|$)", t, re.S)
+    if not m:
+        return ""
+    part = m.group(1)
+    k = max(part.rfind("وفي البحر"), part.rfind("وفي عرض البحر"))
+    return part[k:] if k >= 0 else ""
+
+
+def report_figures(ta, te):
+    """Offshore seas and wind from the report: (waves [low, top], wind [low, high], gust, reaching), English first.
+    The top of the seas is the highest figure given («3-5 ft, rising to 8 ft» → [3, 8])."""
+    waves = wind = gust = reach = None
+    sea = offshore_en(te, "Sea state", "Visibility|Area High Tide")
+    m = re.search(r"(\d+)\s*(?:-|–|to)\s*(\d+)\s*(?:ft|feet|foot)\b", sea, re.I)
+    if m:
+        top = re.search(r"(?:ris\w*|surg\w*|reach\w*|up)\s*(?:to\s*)?(\d+)\s*(?:ft|feet|foot)\b", sea[m.end():], re.I)
+        waves = [int(m.group(1)), max(int(m.group(2)), int(top.group(1)) if top else 0)]
+    else:
+        sea = num_ar(offshore_ar(ta, "ويتراوح ارتفاع الموج", "ويتراوح مدى الرؤية|أعلى درجة|أدنى درجة"))
+        m = re.search(r"بين (\d+) و\s*(\d+) (?:أقدام|قدما|قدم)", sea)
+        if m:
+            top = re.search(r"(?:يرتفع|ترتفع|يصل|تصل)(?: إلى)? (\d+) (?:أقدام|قدما|قدم)", sea[m.end():])
+            waves = [int(m.group(1)), max(int(m.group(2)), int(top.group(1)) if top else 0)]
+    wnd = offshore_en(te, "Wind inshore", "Sea state|Visibility")
+    m = re.search(r"(\d+)\s*(?:-|–|to)\s*(\d+)\s*(?:KT|kts?|knots?)\b", wnd, re.I)
+    if m:
+        wind = [int(m.group(1)), int(m.group(2))]
+        g = re.search(r"gust\w*\s*(?:up\s*)?(?:to\s*)?(\d+)\s*(?:KT|kts?|knots?)\b", wnd[m.end():], re.I)
+        r = re.search(r"(?:reach\w*|ris\w*|up)\s*(?:to\s*)?(\d+)\s*(?:KT|kts?|knots?)\b", wnd[m.end():], re.I)
+        gust, reach = g and int(g.group(1)), r and int(r.group(1))
+    else:
+        wnd = num_ar(offshore_ar(ta, "وتكون الرياح", "ويتراوح ارتفاع الموج"))
+        m = re.search(r"بين (\d+) و\s*(\d+) عقدة", wnd)
+        if m:
+            wind = [int(m.group(1)), int(m.group(2))]
+            g = re.search(r"هبات (?:تصل|قد تصل)(?: إلى)? (\d+) عقدة", wnd[m.end():])
+            r = re.search(r"(?:تصل|ترتفع|يرتفع)(?: إلى)? (\d+) عقدة", wnd[m.end():]) if not g else None
+            gust, reach = g and int(g.group(1)), r and int(r.group(1))
+    if waves and not 0 < waves[0] <= waves[1] <= 40:
+        waves = None
+    if wind and not 0 < wind[0] <= wind[1] <= 80:
+        wind = gust = reach = None
+    gust = gust if gust and wind and gust > wind[1] else None
+    reach = reach if reach and wind and reach > wind[1] else None
+    return waves, wind, gust, reach
+
+
+def report_end(ta, te, start):
+    """When the report's forecast runs out: «until 6:00 pm» / «حتى الساعة السادسة من مساء اليوم», the first such time after it went out."""
+    m = re.search(r"until (\d{1,2})(?::(\d{2}))?\s*(am|pm)", te, re.I)
+    if m:
+        hour, minute = int(m.group(1)) % 12 + (12 if m.group(3).lower() == "pm" else 0), int(m.group(2) or 0)
+    else:
+        m = re.search(r"حتى الساعة \S+ من (مساء|صباح)", ta)
+        hour, minute = (18 if m.group(1) == "مساء" else 6) if m else (18 if start.hour < 12 else 6), 0
+    end = start.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return end if end > start else end + timedelta(days=1)
+
+
+def warn_lines(t, lang):
+    """The report's sentences that carry the warning, without the dateline."""
+    if lang == "ar":
+        t = re.sub(r"^.*?/قنا/\s*", "", t)
+        parts = [x.strip(" .") for x in re.split(r"\.+", t)]
+        return [x for x in parts if WARN_AR.search(x)][:2]
+    t = re.sub(r"^.*?\(QNA\)\s*-\s*", "", t)
+    return [x.strip() for x in re.split(r"(?<=\.)\s+", t) if WARN_EN.search(x)][:2]
+
+
+def report_alert(ar, en):
+    """(alert record or None, summary of the newest report) from the newest Arabic and English daily reports.
+    The record is kept after its time is over, so the app can tell «the last report warned» from «no warning»."""
+    have = [x for x in (ar, en) if x]
+    if not have:
+        return None, None
+    top = max(have, key=pub_time)
+    ar = ar if ar and abs((pub_time(ar) - pub_time(top)).total_seconds()) < 5 * 3600 else None   # the same forecast only
+    en = en if en and abs((pub_time(en) - pub_time(top)).total_seconds()) < 5 * 3600 else None
+    ta, te = plain(ar["body"]) if ar else "", plain(en["body"]) if en else ""
+    la, le = warn_lines(ta, "ar") if ar else [], warn_lines(te, "en") if en else []
+    warns = bool(la or le or (ar and WARN_AR.search(ar.get("title") or "")) or (en and WARN_EN.search(en.get("title") or "")))
+    start = min(pub_time(x) for x in (ar, en) if x)
+    end = report_end(ta, te, start)
+    z = lambda d: d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    summary = {"id": f"qna-{top['id']}", "sent": z(start), "until": z(end), "warn": warns}
+    if not warns:
+        return None, summary
+    said = " ".join([(ar or {}).get("title") or "", (en or {}).get("title") or ""] + la + le)
+    waves, wind, gust, reach = report_figures(ta, te)
+    rec = {"id": summary["id"], "src": "report", "sent": z(start), "onset": z(start), "expires": z(end), "sev": "Moderate",
+           "marine": MARINE.search(said) is not None, "waves": waves}
+    if wind:
+        rec["wind"] = wind
+    if gust:
+        rec["wgust"] = gust
+    if reach:
+        rec["wmax"] = reach
+    if ar:
+        rec["ar"] = {"ev": "تحذير في تقرير الأرصاد اليومي", "hl": ar.get("title") or "", "d": " ".join(x + "." for x in la), "ins": "", "area": "", "url": ar.get("url") or ""}
+    if en:
+        rec["en"] = {"ev": "Warning in the Met daily report", "hl": en.get("title") or "", "d": " ".join(le), "ins": "", "area": "", "url": en.get("url") or ""}
+    return rec, summary
+
+
+def daily_report(raw_dir=None, pages=None):
+    """(the newest report's warning as a list, [] when it warns of nothing; summary), or None when QNA failed."""
+    got = {}
+    for lang in ("ar", "en"):
+        try:
+            got[lang] = latest_report(lang, raw_dir, pages)
+        except Exception as e:  # noqa: BLE001 - one language failing leaves the other
+            print(f"qna {lang}: {e!r}", file=sys.stderr)
+            got[lang] = False
+    if got["ar"] is False and got["en"] is False:
+        return None
+    rec, summary = report_alert(got["ar"] or None, got["en"] or None)
+    return ([rec] if rec else []), summary
+
+
+def marine(old, raw_dir=None):
+    """The CAP warnings plus the warning of the newest daily report. A source that fails keeps its last good part;
+    QNA is read at most every QNA_EVERY however often the job runs."""
+    old = old or {}
+    now = datetime.now(timezone.utc)
+    cap = warnings(old, raw_dir)
+    last = old.get("report_fetched")
+    recent = bool(last) and now - datetime.fromisoformat(last.replace("Z", "+00:00")) < QNA_EVERY
+    rep = None if recent else daily_report(raw_dir)
+    if cap is None and rep is None:
+        return None
+    base = cap if cap is not None else {k: v for k, v in old.items() if k not in ("report", "report_fetched")}
+    out = dict(base or {"v": 1, "fetched": None, "src": "https://www.qweather.gov.qa/", "feed": CAP_RSS["ar"], "alerts": []})
+    if rep is not None:
+        recs, summary = rep
+        out["report_fetched"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+        if summary:
+            out["report"] = summary
+    else:
+        recs = [x for x in old.get("alerts", []) if x.get("src") == "report"]
+        out.update({k: old[k] for k in ("report", "report_fetched") if old.get(k)})
+    out["alerts"] = [x for x in out.get("alerts", []) if x.get("src") != "report"] + recs
+    return out
+
+
 def load(path):
     try:
         with open(path, encoding="utf-8") as f:
@@ -329,9 +570,13 @@ def main():
     raw = os.path.join(out_dir, "raw")
     os.makedirs(out_dir, exist_ok=True)
     report = {}
-    for name, fn in (("fish_prices.json", fish_prices), ("marine.json", warnings)):
+    for name, fn in (("fish_prices.json", fish_prices), ("marine.json", marine)):
         path = os.path.join(out_dir, name)
-        new = fn(load(path), raw)
+        old = load(path)
+        if name == "fish_prices.json" and old and old.get("fetched") and datetime.now(timezone.utc) - datetime.fromisoformat(old["fetched"].replace("Z", "+00:00")) < timedelta(hours=1):
+            report[name] = "fresh enough"   # the bulletin changes once a day: spare the ministry's site on frequent runs
+            continue
+        new = fn(old, raw)
         if new:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(new, f, ensure_ascii=False, separators=(",", ":"))
@@ -341,33 +586,6 @@ def main():
     if probe:
         for k, u in PROBE_EXTRA.items():
             get(u, raw, f"{k}.html", tries=1)
-    # a look at QNA's news bulletins, where the Met Department's daily report goes out (the API its own page calls)
-    found = []
-    for lang in ("ar", "en"):
-        for days in range(0, 4):
-            dd = datetime.now(QATAR) - timedelta(days=days)
-            day = f"{dd.month}/{dd.day}/{dd.year}"
-            page, pages = 1, 1
-            while page <= pages and page <= 12:
-                body = {"sections": ["General_Bulletins"], "categories": [], "page": page, "PageSize": 6, "fromDate": day, "toDate": day, "language": lang, "userEmail": None}
-                req = urllib.request.Request("https://qna.org.qa/Umbraco/api/NewsBulletin/GetNormalNewsBulletin", data=json.dumps(body).encode(), method="POST",
-                                             headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-                                                      "Content-Type": "application/json", "Accept": "application/json", "Referer": "https://qna.org.qa/ar-QA/newsbulletins"})
-                try:
-                    with urllib.request.urlopen(req, timeout=40) as r:
-                        d = json.loads(r.read().decode("utf-8", "replace"))
-                except Exception as e:  # noqa: BLE001 - a probe
-                    report[f"bul_{lang}_{days}_{page}"] = repr(e)[:150]
-                    break
-                pages = ((d.get("result") or {}).get("pagination") or {}).get("totalPages") or 1
-                for it in (d.get("result") or {}).get("data") or []:
-                    if re.search(r"رصاد|Meteorolog|weather|Weather", (it.get("title") or "") + " " + (it.get("body") or "")[:400]):
-                        found.append({k: it.get(k) for k in ("id", "title", "body", "publishDateTime", "url", "categories")} | {"lang": lang})
-                page += 1
-    os.makedirs(raw, exist_ok=True)
-    with open(os.path.join(raw, "probe_weather.json"), "w", encoding="utf-8") as f:
-        json.dump(found, f, ensure_ascii=False, indent=1)
-    report["weather_bulletins"] = len(found)
     print(json.dumps(report))
 
 

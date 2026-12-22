@@ -2,7 +2,7 @@
 'use strict';
 const STATIONS = /*@STATIONS@*/[];
 const KNOTS = /*@KNOTS@*/[];
-const VERSION = '1.18';
+const VERSION = '1.19';
 const KEY = 'mayat-qatar:v1', MARKS_KEY = 'mayat-qatar:marks', WX_KEY = 'mayat-qatar:wx3:';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,8 +62,10 @@ const STR = {
     fcTitle: 'حاسبة السمك', fcHint: 'اضغط + جنب أي سمكة تحت عشان تضيفها، وبعدين حط كم كيلو.', fcTotal: 'المجموع', fcNote: 'حسب أعلى سعر مسموح في النشرة.',
     fcClear: 'امسح الكل', fcAdd: 'أضف {n} للحاسبة', fcAdded: '{n} · {k} كيلو', fcKg: 'كيلو', fcNoPrice: 'ما له سعر في النشرة', fcLess: 'نص كيلو أقل',
     fcMore: 'نص كيلو زيادة', fcDel: 'شيل {n}', fcQr: '{p} ر.ق', fcKgOf: 'كم كيلو {n}', fcSee: 'شوف الحاسبة',
-    mwNew: 'نزل تحذير بحري جديد', daysTitle: 'الأيام الجاية', daysHint: 'اضغط على أي يوم عشان تشوف مده وجزره', daysMoon: 'تقويم القمر', mwFrom: 'من {a} إلى {b}', mwTitle: 'التحذيرات', mwSrc: 'المصدر: الأرصاد الجوية القطرية (تنبيهات الهيئة العامة للطيران المدني الرسمية).',
+    mwNew: 'نزل تحذير بحري جديد', daysTitle: 'الأيام الجاية', daysHint: 'اضغط على أي يوم عشان تشوف مده وجزره', daysMoon: 'تقويم القمر', mwFrom: 'من {a} إلى {b}', mwTitle: 'التحذيرات', mwSrc: 'المصدر: الأرصاد الجوية القطرية: تنبيهاتها الرسمية (الهيئة العامة للطيران المدني) وتقريرها اليومي اللي تنشره وكالة الأنباء القطرية (قنا).',
     mwOther: 'تنبيهات ثانية', mwOpen: 'افتح موقع الأرصاد', mwNoneLong: 'ما في تحذير بحري ساري من الأرصاد حسب آخر تحديث.',
+    mwPend: 'ما تأكدنا من التحذير البحري', mwPendWas: 'آخر تحذير لين {t}', mwPendLong: 'آخر تقرير يومي للأرصاد كان فيه تحذير بحري لين {t}، والتقرير اللي بعده ما وصلنا للحين. لا تعتمد على إن التحذير خلص قبل لا تتأكد.',
+    mwRep: 'من تقرير الأرصاد اليومي ({t})', mwRepOpen: 'اقرأ التقرير', mwRepChk: 'التقرير اليومي: آخر تحقق {t}',
     kAll: 'الكل', kFish: 'صيد', kBoat: 'بحرية', kSteps: 'الخطوات', kTip: 'نصيحة', kVideo: 'شوف فيديو',
     fish: 'نشاط السمك', faLv: ['ضعيف', 'متوسط', 'عالي'], faMaj: 'رئيسية', faMin: 'فرعية', faNow: 'الحين فترة {k} إلى {t}',
     faNext: 'الجاية: فترة {k} من {a} إلى {b}', faNone: 'خلصت فترات اليوم', faMore: 'التفاصيل', faTimes: 'أوقات الصيد',
@@ -149,8 +151,10 @@ const STR = {
     fcTitle: 'Fish calculator', fcHint: 'Tap + next to any fish below to add it, then set the kilos.', fcTotal: 'Total', fcNote: 'At the highest price the bulletin allows.',
     fcClear: 'Clear all', fcAdd: 'Add {n} to the calculator', fcAdded: '{n} · {k} kg', fcKg: 'kg', fcNoPrice: 'No price in the bulletin', fcLess: 'Half a kilo less',
     fcMore: 'Half a kilo more', fcDel: 'Remove {n}', fcQr: 'QR {p}', fcKgOf: 'Kilos of {n}', fcSee: 'See the calculator',
-    mwNew: 'New marine warning', daysTitle: 'Coming days', daysHint: 'Tap a day to see its tides', daysMoon: 'Moon calendar', mwFrom: 'from {a} to {b}', mwTitle: 'Warnings', mwSrc: "Source: Qatar Meteorology Department (the Civil Aviation Authority's official alerts).",
+    mwNew: 'New marine warning', daysTitle: 'Coming days', daysHint: 'Tap a day to see its tides', daysMoon: 'Moon calendar', mwFrom: 'from {a} to {b}', mwTitle: 'Warnings', mwSrc: "Source: Qatar Meteorology Department: its official alerts (Civil Aviation Authority) and its daily report as published by Qatar News Agency (QNA).",
     mwOther: 'Other alerts', mwOpen: 'Open the Meteorology site', mwNoneLong: 'No marine warning from the Meteorology Department is in force as of the last update.',
+    mwPend: 'Marine warning unconfirmed', mwPendWas: 'last one until {t}', mwPendLong: "The Met Department's last daily report carried a marine warning until {t}, and its next report hasn't reached us yet. Don't assume the warning is over until you've checked.",
+    mwRep: "from the Met Department's daily report ({t})", mwRepOpen: 'Read the report', mwRepChk: 'Daily report: last checked {t}',
     kAll: 'All', kFish: 'Fishing', kBoat: 'Boat', kSteps: 'Steps', kTip: 'Tip', kVideo: 'Watch a video',
     fish: 'Fish activity', faLv: ['Low', 'Average', 'High'], faMaj: 'major', faMin: 'minor', faNow: 'Now: {k} period until {t}',
     faNext: 'Next: {k} period {a} – {b}', faNone: "Today's periods are over", faMore: 'Details', faTimes: 'Fishing times',
@@ -816,7 +820,7 @@ function vToday() {
     todayNext = null;
     afterHooks.push(() => loadWx(st, false, 'today'), todayMarine);
     return `<div class="datebar"><button type="button" data-act="days" aria-label="${esc(`${dateLbl(now, true)} · ${t('daysTitle')}`)}">${I.cal}<span>${esc(dateLbl(now, true))}</span></button><i aria-hidden="true"></i><button type="button" data-act="days" aria-label="${esc(`${hij.d} ${HMONTHS[S.lang][hij.m - 1]} · ${t('daysTitle')}`)}">${I.moonSm}<span>${esc(hij.d + ' ' + HMONTHS[S.lang][hij.m - 1])}</span></button></div>
-    ${marineStrip(cachedData('marine.json'))}
+    ${marineStrip(marineData())}
     ${dynCard(st)}
     <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <section class="tile ${hf.kind}"><div class="tl">${I.waveSm}<span>${esc(t('water'))}</span></div><b class="tv">${esc(t(hf.kind))}</b>${tileIcon(hf.kind)}<div class="tc">${esc(t('dayOf', { d: hf.day, n: hf.len }))}</div></section>
@@ -838,7 +842,7 @@ function vToday() {
   <div class="datebar">
     <button type="button" data-act="days" aria-label="${esc(`${dateLbl(now, true)} · ${t('daysTitle')}`)}">${I.cal}<span>${esc(dateLbl(now, true))}</span></button><i aria-hidden="true"></i><button type="button" data-act="days" aria-label="${esc(`${hij.d} ${HMONTHS[S.lang][hij.m - 1]} · ${t('daysTitle')}`)}">${I.moonSm}<span>${esc(hij.d + ' ' + HMONTHS[S.lang][hij.m - 1])}</span></button>
   </div>
-  ${marineStrip(cachedData('marine.json'))}
+  ${marineStrip(marineData())}
   <div class="tiles">
     <section class="tile ${w.rising ? 'up' : 'down'}">
       <div class="tl">${I.moveSm}<span>${esc(t('move'))}</span></div>
@@ -896,7 +900,7 @@ function tripInput(st) {
   return { at: d.at, hourly: { t: h.time.map(x => Date.parse(x + ':00+03:00')), wind: h.wind_speed_10m || [], gust: h.wind_gusts_10m || null, dir: h.wind_direction_10m || null, wave: h.time.map(x => wv.has(x) ? wv.get(x) : null) } };
 }
 function tripWeek(st) {
-  const inp = tripInput(st), c = cachedData('marine.json'), now = Date.now(), d0 = qMidnight(now);
+  const inp = tripInput(st), c = marineData(), now = Date.now(), d0 = qMidnight(now);
   const al = c ? (c.d.alerts || []).filter(a => a.marine).map(a => ({ a: Date.parse(a.onset || a.sent), b: a.expires ? Date.parse(a.expires) : Infinity, w: a.waves })) : [];
   const lim = { wind: S.trip.wind, wave: S.trip.wave / FT_PER_M }, days = [];
   for (let k = 0; k < 7; k++) {
@@ -1524,8 +1528,8 @@ function capBuild(docs, now) {
   return { v: 1, fetched: isoZ(new Date(now).toISOString()), src: 'https://www.qweather.gov.qa/', feed: CAP_RSS.ar, direct: true, alerts: out };
 }
 async function capFetch(maxMin) {
-  const c0 = cachedData('marine.json');
-  if (c0 && c0.d && c0.d.direct && Date.now() - c0.at < maxMin * 60000) return c0;
+  const c0 = cachedData('cap-direct');
+  if (c0 && Date.now() - c0.at < maxMin * 60000) return c0;
   if (!capLoaded) { capLoaded = true; try { const o = JSON.parse(localStorage.getItem('mayat-qatar:cap') || '{}'); for (const k in o) capDocs.set(k, o[k]); } catch { /* none kept yet */ } }
   const links = [];
   let ok = 0;
@@ -1549,9 +1553,33 @@ async function capFetch(maxMin) {
   for (const l of links) keep[l] = capDocs.get(l);
   try { localStorage.setItem('mayat-qatar:cap', JSON.stringify(keep)); } catch { /* full storage: memory only */ }
   const c = { at: Date.now(), d: capBuild(links.map(l => [l, capDocs.get(l)]), Date.now()) };
-  dataMem['marine.json'] = c;
-  try { localStorage.setItem('mayat-qatar:data:marine.json', JSON.stringify(c)); } catch { /* full storage: memory only */ }
+  dataMem['cap-direct'] = c;
+  try { localStorage.setItem('mayat-qatar:data:cap-direct', JSON.stringify(c)); } catch { /* full storage: memory only */ }
   return c;
+}
+// v1.18 kept the phone's own reading under marine.json, the name of GitHub's copy: move it to its own name
+try {
+  const o = JSON.parse(localStorage.getItem('mayat-qatar:data:marine.json') || 'null');
+  if (o && o.d && o.d.direct) { localStorage.setItem('mayat-qatar:data:cap-direct', JSON.stringify(o)); localStorage.removeItem('mayat-qatar:data:marine.json'); }
+} catch { /* nothing kept */ }
+// the warnings the app shows (v1.19): the official CAP alerts, from the phone's own reading when it is newer than GitHub's
+// copy, plus the warning of the Met Department's newest daily report, which only GitHub can read (QNA sends no CORS
+// header). On 20 Dec 2026 the Department extended its marine warning to 24 Dec in its reports and on X but not in the
+// CAP feed, and the app showed none. d.report sums up the newest report: {id, sent, until, warn}.
+function marineData() {
+  const g = cachedData('marine.json'), p = cachedData('cap-direct');
+  if (!g && !p) return undefined;
+  const gd = g ? g.d : null, f = x => { const v = Date.parse((x && x.fetched) || ''); return isNaN(v) ? 0 : v; };
+  const cap = p && (!gd || f(p.d) >= f(gd)) ? p.d : gd;
+  const reps = gd ? (gd.alerts || []).filter(a => a.src === 'report') : [];
+  return { at: Math.max(g ? g.at : 0, p ? p.at : 0), d: { ...cap, alerts: (cap.alerts || []).filter(a => a.src !== 'report').concat(reps),
+    report: gd ? gd.report || null : null, report_fetched: gd ? gd.report_fetched || null : null } };
+}
+// the newest daily report warned and its time is over, and nothing newer has reached us (GitHub reads QNA every few
+// hours): neither «warning» nor «no warning» is known. Only within 12 hours of its end.
+function marinePending(d) {
+  const r = d.report, now = Date.now(), u = r && r.warn ? Date.parse(r.until) : NaN;
+  return !isNaN(u) && u <= now && now - u < 12 * HOUR ? u : null;
 }
 const dayTime = ms => (qMidnight(ms) === qMidnight(Date.now()) ? '' : WEEKDAYS[S.lang][qParts(ms).wd] + ' ') + fmtT(ms);
 const ago = iso => { const ms = Date.parse(iso); return isNaN(ms) ? '' : t('updAt', { t: dayTime(ms) }); };
@@ -1567,9 +1595,10 @@ function otherNow(d) {
 const alInfo = a => a[S.lang] || a.ar || a.en || {};
 function marineStrip(c) {
   if (c === undefined) return `<div class="mw unk" id="mw" role="status">${I.warnSm}<span>${esc(t('mwChecking'))}</span></div>`;
-  const stale = !c || Date.now() - Date.parse(c.d.fetched) > 12 * HOUR;
+  const stale = !c || !(Date.now() - Date.parse(c.d.fetched) <= 12 * HOUR);
   if (stale) return `<button type="button" class="mw unk" id="mw" data-act="marine">${I.warnSm}<span>${esc(t('mwUnknown'))}</span>${c ? `<small>${esc(ago(c.d.fetched))}</small>` : ''}</button>`;
-  const on = marineNow(c.d);
+  const on = marineNow(c.d), pend = on.length ? null : marinePending(c.d);
+  if (pend) return `<button type="button" class="mw pend" id="mw" data-act="marine">${I.warnSm}<span>${esc(t('mwPend'))}</span><small>${esc(t('mwPendWas', { t: dayTime(pend) }))}</small></button>`;
   if (!on.length) return `<button type="button" class="mw off" id="mw" data-act="marine">${I.checkSm}<span>${esc(t('mwNone'))}</span><small>${esc(ago(c.d.fetched))}</small></button>`;
   const a = on[0], i = alInfo(a), on0 = Date.parse(a.onset || a.sent);
   const what = a.waves ? t('mwWaves', { a: a.waves[0], b: a.waves[1] }) : i.hl;
@@ -1577,10 +1606,11 @@ function marineStrip(c) {
   return `<button type="button" class="mw on" id="mw" data-act="marine">${I.warnSm}<span><b>${esc(t('mwOn'))}</b>${what ? ` · ${esc(what)}` : ''}</span>${when ? `<small>${esc(when)}</small>` : ''}</button>`;
 }
 async function todayMarine() {
-  const before = new Set(((cachedData('marine.json') || {}).d || { alerts: [] }).alerts.filter(a => a.marine).map(a => a.id));
-  const had = !!cachedData('marine.json');
-  const c = (await capFetch(3)) || (await getData('marine.json', 20));
-  if (had && c && c.d && (c.d.alerts || []).some(a => a.marine && !before.has(a.id) && (!a.expires || Date.parse(a.expires) > Date.now()))) toast(t('mwNew'));
+  const m0 = marineData(), before = new Set(m0 ? m0.d.alerts.filter(a => a.marine).map(a => a.id) : []), wasOn = !!(m0 && marineNow(m0.d).length);
+  await Promise.all([capFetch(3), getData('marine.json', 20)]);
+  const c = marineData() || null;
+  // a new marine warning: a new official alert, or a daily report that warns when no warning was in force (not every report of a long warning)
+  if (m0 && c && c.d.alerts.some(a => a.marine && !before.has(a.id) && (!a.expires || Date.parse(a.expires) > Date.now()) && (a.src !== 'report' || !wasOn))) toast(t('mwNew'));
   const el = $('mw');
   if (el && S.tab === 'today') el.outerHTML = marineStrip(c);
   tripRefresh();
@@ -1595,7 +1625,7 @@ function wxFresh(st) {
   return d && d.f && d.f.hourly && Date.now() - d.at < 12 * HOUR ? d : null;
 }
 function warnWind(a) {
-  if (a.wind || a.wmax) return { lo: a.wind ? a.wind[0] : null, hi: a.wind ? a.wind[1] : null, reach: a.wmax || null };
+  if (a.wind || a.wmax) return { lo: a.wind ? a.wind[0] : null, hi: a.wind ? a.wind[1] : null, reach: a.wmax || null, gust: a.wgust == null ? null : a.wgust };
   if (!WINDY.test(alText(a))) return null;
   const st = station(), d = wxFresh(st);
   if (!d) return null;
@@ -1616,15 +1646,16 @@ function windTxt(w) {
   return s;
 }
 function openMarine(again) {
-  const c = cachedData('marine.json') || null, hadFocus = again && $('sheet-box').contains(document.activeElement);
-  const one = a => { const i = alInfo(a), a0 = Date.parse(a.onset || a.sent), b0 = a.expires ? Date.parse(a.expires) : null, w = warnWind(a);
-    return `<div class="mw-al${a.marine ? ' on' : ''}"><b>${esc(i.ev || i.hl || t('mwOn'))}</b>${a.waves ? `<p class="mw-wv">${I.waveSm}<span>${esc(t('mwWaves', { a: a.waves[0], b: a.waves[1] }))}</span></p>` : ''}${w ? `<p class="mw-wd">${I.windSm}<span>${esc(windTxt(w))}</span></p>${w.st ? `<p class="small muted mw-fc">${esc(t('mwWindFc', { p: sName(w.st) }))}</p>` : ''}` : ''}${i.hl && i.ev ? `<p>${esc(i.hl)}</p>` : ''}${i.d ? `<p class="small">${esc(i.d)}</p>` : ''}${i.ins ? `<p class="small muted">${esc(i.ins)}</p>` : ''}<p class="small muted">${esc(b0 ? t('mwFrom', { a: dayTime(a0), b: dayTime(b0) }) : dayTime(a0))}</p></div>`; };
-  const on = c ? marineNow(c.d) : [], other = c ? otherNow(c.d) : [];
+  const c = marineData() || null, hadFocus = again && $('sheet-box').contains(document.activeElement);
+  const one = (a, past) => { const i = alInfo(a), a0 = Date.parse(a.onset || a.sent), b0 = a.expires ? Date.parse(a.expires) : null, w = past ? null : warnWind(a);
+    return `<div class="mw-al${past ? ' past' : a.marine ? ' on' : ''}"><b>${esc(i.ev || i.hl || t('mwOn'))}</b>${a.waves ? `<p class="mw-wv">${I.waveSm}<span>${esc(t('mwWaves', { a: a.waves[0], b: a.waves[1] }))}</span></p>` : ''}${w ? `<p class="mw-wd">${I.windSm}<span>${esc(windTxt(w))}</span></p>${w.st ? `<p class="small muted mw-fc">${esc(t('mwWindFc', { p: sName(w.st) }))}</p>` : ''}` : ''}${i.hl && i.ev ? `<p>${esc(i.hl)}</p>` : ''}${i.d ? `<p class="small">${esc(i.d)}</p>` : ''}${i.ins ? `<p class="small muted">${esc(i.ins)}</p>` : ''}<p class="small muted">${esc(b0 ? t('mwFrom', { a: dayTime(a0), b: dayTime(b0) }) : dayTime(a0))}</p>${a.src === 'report' ? `<p class="small muted mw-rep">${esc(t('mwRep', { t: dayTime(Date.parse(a.sent)) }))}${i.url ? ` · <a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(t('mwRepOpen'))}</a>` : ''}</p>` : ''}</div>`; };
+  const on = c ? marineNow(c.d) : [], other = c ? otherNow(c.d) : [], pend = c && !on.length ? marinePending(c.d) : null;
+  const last = pend ? c.d.alerts.find(a => a.src === 'report' && a.marine) : null;
   $('sheet-box').innerHTML = `
     <h2 id="sheet-title">${esc(t('mwTitle'))}</h2>
-    ${!c ? `<p>${esc(t('mwUnknown'))}</p>` : on.length ? on.map(one).join('') : `<p class="mw-ok">${I.checkSm}<span>${esc(t('mwNoneLong'))}</span></p>`}
-    ${other.length ? `<h3 class="fa-h3">${esc(t('mwOther'))}</h3>${other.map(one).join('')}` : ''}
-    <p class="small muted" id="mw-src" style="margin:12px 0 0">${esc(t('mwSrc'))}${c ? ' ' + esc(ago(c.d.fetched)) : ''}</p>
+    ${!c ? `<p>${esc(t('mwUnknown'))}</p>` : on.length ? on.map(a => one(a)).join('') : pend ? `<p class="mw-pend">${I.warnSm}<span>${esc(t('mwPendLong', { t: dayTime(pend) }))}</span></p>${last ? one(last, true) : ''}` : `<p class="mw-ok">${I.checkSm}<span>${esc(t('mwNoneLong'))}</span></p>`}
+    ${other.length ? `<h3 class="fa-h3">${esc(t('mwOther'))}</h3>${other.map(a => one(a)).join('')}` : ''}
+    <p class="small muted" id="mw-src" style="margin:12px 0 0">${esc(t('mwSrc'))}${c ? ' ' + esc(ago(c.d.fetched)) : ''}${c && c.d.report_fetched ? ' · ' + esc(t('mwRepChk', { t: dayTime(Date.parse(c.d.report_fetched)) })) : ''}</p>
     <a class="btn" href="https://www.qweather.gov.qa/" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">${esc(t('mwOpen'))}</a>
     <button type="button" class="btn" data-act="close" style="width:100%;margin-top:8px">${esc(t('close'))}</button>`;
   $('sheet').hidden = false;

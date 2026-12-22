@@ -55,4 +55,64 @@ assert fs.wind_kt({"ar": {"d": "رياح شمالية غربية ١٥ إلى ٢�
 assert fs.wind_kt({"en": {"d": "Winds gusting to 40 knots at times."}}) == (None, 40)
 assert fs.wind_kt({"en": {"d": "Winds 20 to 30 KT, gusts 25 KT."}}) == ([20, 30], None)
 assert fs.wind_kt({"en": {"d": "North-westerly winds ranging from fresh to strong speed, waves 7 to 13 feet."}}) == (None, None)
-print("ok:", len(fish["items"]), "fish rows;", len(w["alerts"]), "warning;", json.dumps(m["en"])[:80])
+# the Met Department's daily report through QNA (v1.19). Fixtures: the real reports of 21 Dec evening (no warning)
+# and 22 Dec morning (strong wind and high seas offshore), forecast sentences only
+Q = json.load(open(os.path.join(FIX, "qna_reports.json"), encoding="utf-8"))
+rec, summ = fs.report_alert(Q["warn_ar"], Q["warn_en"])
+assert rec["id"] == "qna-1523077" and rec["src"] == "report" and rec["marine"], rec
+assert rec["onset"] == "2026-12-22T03:21:59Z" and rec["expires"] == "2026-12-22T15:00:00Z", rec   # from 6:21 am to 6 pm Qatar time
+assert rec["waves"] == [3, 8] and rec["wind"] == [8, 18] and rec.get("wmax") == 25, rec       # «3-5 ft, rising to 8 ft»
+assert rec["ar"]["d"].startswith("حذرت إدارة الأرصاد الجوية من رياح قوية") and rec["en"]["d"].startswith("Offshore") and rec["ar"]["url"].startswith("https://qna.org.qa/ar-QA/"), rec
+assert summ == {"id": "qna-1523077", "sent": "2026-12-22T03:21:59Z", "until": "2026-12-22T15:00:00Z", "warn": True}, summ
+r_ar, _ = fs.report_alert(Q["warn_ar"], None)   # the Arabic report alone gives the same figures («هبات تصل إلى 25 عقدة» are gusts)
+assert r_ar["waves"] == [3, 8] and r_ar["wind"] == [8, 18] and r_ar.get("wgust") == 25 and r_ar["expires"] == rec["expires"] and "en" not in r_ar, r_ar
+r_calm, s_calm = fs.report_alert(Q["calm_ar"], Q["calm_en"])
+assert r_calm is None and s_calm["warn"] is False and s_calm["until"] == "2026-12-22T03:00:00Z", s_calm   # «until 6:00 am on Tuesday»
+r_mix, _ = fs.report_alert(Q["calm_ar"], Q["warn_en"])   # last evening's Arabic report does not join this morning's English one
+assert r_mix and "ar" not in r_mix and r_mix["id"] == "qna-1523077", r_mix
+assert fs.report_figures("", "Wind inshore will be northwesterly 10 to 20 knot gusting to 30 knot at times. Offshore, it will be northwesterly at a speed of 18 to 28 knot gusting to 36 knot at times. Sea state inshore will be 3 to 5 feet. Offshore, it will be 6 to 9 feet, surging to 13 feet at times. Visibility") == ([6, 13], [18, 28], 36, None)
+assert fs.report_figures("", "Wind inshore will be northwesterly 12-22 KT. Offshore, it will be northwesterly 15-25 KT, gusting to 35 KT at times. Sea state inshore will be 3-5 ft, while offshore will be 4-8 ft, rises to 12 FT at times. Visibility") == ([4, 12], [15, 25], 35, None)
+assert fs.report_figures("وتكون الرياح على الساحل وفي البحر، شمالية غربية بسرعة تتراوح بين 6 و16 عقدة على الساحل، وفي البحر تتراوح سرعتها بين 8 و18 عقدة، مع هبات تصل 20 عقدة شمالا. ويتراوح ارتفاع الموج على الساحل بين قدمين و4 أقدام.. وفي البحر يتراوح بين 3 و5 أقدام، ويرتفع إلى 6 أقدام شمالا. ويتراوح مدى الرؤية", "") == ([3, 6], [8, 18], 20, None)
+
+
+def fixed(*t):
+    class Now(real_datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(*t, tzinfo=fs.timezone.utc).astimezone(tz) if tz else cls(*t, tzinfo=fs.timezone.utc)
+    return Now
+
+
+fs.datetime = fixed(2026, 12, 22, 7, 0)   # 10 am in Qatar
+tokyo = {"id": 9, "title": "اليابان", "body": "<p>طوكيو في 22 ديسمبر /قنا/ حذرت وكالة الأرصاد الجوية اليابانية على الساحل الشرقي</p>", "publishDateTime": "2026-12-22T09:00:00", "url": ""}
+older = {**tokyo, "id": 8, "publishDateTime": "2026-12-22T05:00:00"}
+calls = []
+def pages(lang, day, page):
+    calls.append((lang, day.day, page))
+    return {1: [tokyo], 2: [Q["warn_" + lang], older], 3: [older]}.get(page, []), 3
+raw = tempfile.mkdtemp()
+assert fs.latest_report("ar", raw, pages)["id"] == "1523072" and calls == [("ar", 22, 1), ("ar", 22, 2)], calls
+calls.clear()
+assert fs.latest_report("ar", raw, pages)["id"] == "1523072" and calls == [("ar", 22, 1), ("ar", 22, 2)], calls   # stops at the report it has
+recs, s2 = fs.daily_report(raw, pages)
+assert [x["id"] for x in recs] == ["qna-1523077"] and s2["warn"], (recs, s2)
+# the marine file joins both sources; one failing keeps its last good part; QNA is read at most every 25 minutes
+cap_ok = {"v": 1, "fetched": "2026-12-22T07:00:00Z", "src": "x", "feed": "y", "alerts": [{"id": "C1", "marine": True, "sent": "2026-12-17T08:00:00Z"}]}
+real_warnings, real_daily = fs.warnings, fs.daily_report
+fs.warnings, fs.daily_report = lambda old, raw_dir=None: cap_ok, lambda raw_dir=None: (recs, s2)
+m1 = fs.marine(None)
+assert [x["id"] for x in m1["alerts"]] == ["C1", "qna-1523077"] and m1["report"] == s2 and m1["report_fetched"] == "2026-12-22T07:00:00Z", m1
+fs.daily_report = lambda raw_dir=None: (_ for _ in ()).throw(AssertionError("QNA read again within 25 minutes"))
+m2 = fs.marine(m1)
+assert [x["id"] for x in m2["alerts"]] == ["C1", "qna-1523077"] and m2["report"] == s2, m2
+fs.datetime = fixed(2026, 12, 22, 8, 0)
+fs.warnings, fs.daily_report = lambda old, raw_dir=None: None, lambda raw_dir=None: None
+assert fs.marine(m1) is None                       # both failed: keep the old file
+fs.daily_report = lambda raw_dir=None: ([], s_calm)
+m3 = fs.marine(m1)                                 # the CAP feed failed, the new report warns of nothing
+assert [x["id"] for x in m3["alerts"]] == ["C1"] and m3["fetched"] == "2026-12-22T07:00:00Z" and m3["report"] == s_calm, m3
+fs.warnings, fs.daily_report = lambda old, raw_dir=None: {**cap_ok, "alerts": []}, lambda raw_dir=None: None
+m4 = fs.marine(m1)                                 # QNA failed: the last report's warning stays
+assert [x["id"] for x in m4["alerts"]] == ["qna-1523077"] and m4["report"] == s2, m4
+fs.warnings, fs.daily_report, fs.datetime = real_warnings, real_daily, real_datetime
+print("ok:", len(fish["items"]), "fish rows;", len(w["alerts"]), "warning;", "report:", rec["waves"], rec["wind"])
