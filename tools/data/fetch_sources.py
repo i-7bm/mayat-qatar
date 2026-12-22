@@ -342,22 +342,32 @@ def main():
         for k, u in PROBE_EXTRA.items():
             get(u, raw, f"{k}.html", tries=1)
     # a look at QNA's news bulletins, where the Met Department's daily report goes out (the API its own page calls)
-    for lang in ("ar-QA", "ar", "en"):
-        for days in (0, 1, 2):
-            dd = datetime.now(QATAR) - timedelta(days=days)
-            body = json.dumps({"sections": ["General_Bulletins"], "categories": [], "page": 1, "PageSize": 60, "fromDate": f"{dd.month}/{dd.day}/{dd.year}",
-                               "toDate": f"{dd.month}/{dd.day}/{dd.year}", "language": lang, "userEmail": ""}).encode()
-            try:
-                req = urllib.request.Request("https://qna.org.qa/Umbraco/api/NewsBulletin/GetNormalNewsBulletin", data=body, method="POST",
-                                             headers={"User-Agent": UA, "Content-Type": "application/json", "Origin": "https://i-7bm.github.io"})
-                with urllib.request.urlopen(req, timeout=40) as r:
-                    txt, acao = r.read().decode("utf-8", "replace"), r.headers.get("Access-Control-Allow-Origin")
-                os.makedirs(raw, exist_ok=True)
-                with open(os.path.join(raw, f"probe_bul_{lang}_{days}.json"), "w", encoding="utf-8") as f:
-                    f.write(txt)
-                report[f"bul_{lang}_{days}"] = {"len": len(txt), "acao": acao}
-            except Exception as e:  # noqa: BLE001 - a probe
-                report[f"bul_{lang}_{days}"] = repr(e)[:200]
+    dd = datetime.now(QATAR)
+    day = f"{dd.month}/{dd.day}/{dd.year}"
+    tries_ = {
+        "a": ({"sections": ["General_Bulletins"], "categories": [], "page": 1, "PageSize": 6, "fromDate": day, "toDate": day, "language": "ar", "userEmail": None}, False),
+        "b": ({"sections": ["General_Bulletins"], "categories": [], "page": 1, "PageSize": 6, "fromDate": day, "toDate": day, "language": "en", "userEmail": ""}, False),
+        "c": ({"sections": ["General_Bulletins"], "categories": [], "page": 1, "PageSize": 6, "fromDate": None, "toDate": None, "language": "ar", "userEmail": None}, False),
+        "d": ({"sections": ["General_Bulletins"], "categories": [], "page": 1, "PageSize": 6, "fromDate": day, "toDate": day, "language": "ar-QA", "userEmail": None}, True),
+    }
+    os.makedirs(raw, exist_ok=True)
+    for k, (body, origin) in tries_.items():
+        hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+               "Content-Type": "application/json", "Accept": "application/json, text/plain, */*", "Referer": "https://qna.org.qa/ar-QA/newsbulletins"}
+        if origin:
+            hdr["Origin"] = "https://qna.org.qa"
+        req = urllib.request.Request("https://qna.org.qa/Umbraco/api/NewsBulletin/GetNormalNewsBulletin", data=json.dumps(body).encode(), method="POST", headers=hdr)
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                txt, acao = r.read().decode("utf-8", "replace"), r.headers.get("Access-Control-Allow-Origin")
+            report[f"bul_{k}"] = {"ok": len(txt), "acao": acao}
+        except urllib.error.HTTPError as e:
+            txt = e.read().decode("utf-8", "replace")
+            report[f"bul_{k}"] = {"http": e.code}
+        except Exception as e:  # noqa: BLE001 - a probe
+            txt, report[f"bul_{k}"] = "", repr(e)[:200]
+        with open(os.path.join(raw, f"probe_bul_{k}.txt"), "w", encoding="utf-8") as f:
+            f.write(txt)
     print(json.dumps(report))
 
 
